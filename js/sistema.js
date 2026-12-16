@@ -45,7 +45,9 @@ const Sis = (() => {
     const no = !sinFiltro && Sis.filtro?.(id, arg);
     if (no) { mensaje(A.titulo, no, 'aviso'); return null; }
     const p = ventanas.filter(v => !v.modal).length % 5;
-    const v = { id: 'v' + (++n), app: id, arg, titulo: A.titulo, icono: A.icono, w: A.w, h: A.h, x: 0, y: 0, e: A.crear ? A.crear(arg) : {} };
+    let e;
+    try { e = A.crear ? A.crear(arg) : {}; } catch (err) { fallo(A.titulo, err); return null; }
+    const v = { id: 'v' + (++n), app: id, arg, titulo: A.titulo, icono: A.icono, w: A.w, h: A.h, x: 0, y: 0, e };
     v.x = Math.round(Math.min(84 + p * 16, Math.max(0, VW - v.w - 4 - (4 - p) * 4))); v.y = Math.round(Math.min(14 + p * 14, Math.max(0, VH - UI.T.barra - v.h - 2)));
     ajustar(v); ventanas.push(v); selIcono = -1;
     Sonido.abrir(); Bus.emit('ventana.abierta', v);
@@ -57,6 +59,11 @@ const Sis = (() => {
     ventanas = ventanas.filter(x => x !== v);
     if (!callado) Sonido.cerrar();
     Bus.emit('ventana.cerrada', v);
+  }
+  function fallo(titulo, err) {
+    console.error(err);
+    const donde = (err.stack || '').split('\n').find(l => /js\//.test(l))?.match(/js\/[^:]+:\d+/)?.[0] || '';
+    mensaje(titulo, `El programa ha dejado de funcionar y se ha cerrado.\n\n${err.message}${donde ? '\n' + donde : ''}`, 'aviso');
   }
   // Cuadro para escribir un texto (contraseñas, nombres). fn(texto) al aceptar
   function pedir(titulo, texto, fn, oculto = true) {
@@ -152,7 +159,10 @@ const Sis = (() => {
       UI.cursor = 'tamano';
       if (UI.pulsado) { UI.activo = v.id + 'tam'; arrastre = { v, tam: true, dx: x + w - UI.mx, dy: y + h - UI.my }; }
     }
-    UI.recorte(cx, cy, cw, ch, () => A.dibujar(v, cx, cy, cw, ch));
+    // si un programa falla, se cierra solo su ventana y se dice por qué; el resto del equipo sigue
+    let roto = null;
+    UI.recorte(cx, cy, cw, ch, () => { try { A.dibujar(v, cx, cy, cw, ch); } catch (err) { roto = err; } });
+    if (roto) { cerrar(v, true); fallo(v.titulo, roto); return; }
     UI.teclas = teclas;
     if (A.redim && !v.max) for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) { UI.rect(x + w - b - 10 + i * 3 + 1, y + h - b - 4 - j * 3 + 1, 2, 2, T.luz); UI.rect(x + w - b - 10 + i * 3, y + h - b - 4 - j * 3, 2, 2, T.sombra); }
 
