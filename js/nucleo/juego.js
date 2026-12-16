@@ -16,6 +16,7 @@ const Juego = (() => {
     { id: 'sucesos', nombre: 'Visor de sucesos', corto: 'Sucesos', icono: 'sucesos', escritorio: true },
     { id: 'reproductor', nombre: 'Reproductor multimedia', corto: 'Reproductor', icono: 'reproductor', escritorio: true },
     { id: 'navegador', nombre: 'Cátodo Net', icono: 'navegador', escritorio: true },
+    { id: 'cuenta', nombre: 'Copia en la red', icono: 'nube', escritorio: true },
     { id: 'bloc', nombre: 'Bloc de notas', icono: 'texto' },
     { id: 'desborde', nombre: 'Desborde', icono: 'juego' },
     { id: 'ada', nombre: 'ada', icono: 'ada', escritorio: true },

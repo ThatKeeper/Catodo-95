@@ -1,0 +1,15 @@
+{
+  "name": "catodo-95",
+  "private": true,
+  "description": "Catodo-95: roguelike dentro de un ordenador antiguo. Versión con cuentas y progreso en la red (Vercel + Postgres).",
+  "scripts": {
+    "dev": "node tools/servidor-dev.js",
+    "test": "node test/nucleo.test.js && node test/api.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

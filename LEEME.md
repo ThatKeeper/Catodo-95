@@ -2,7 +2,9 @@
 
 Un roguelike que ocurre dentro de un ordenador antiguo. Cada noche, a las 02:11, el equipo se enciende solo y abre la **sesión 412**: aparece un disco `D:` que se va estropeando. Hasta las 06:00 tienes que encontrar el archivo que el equipo intenta recuperar, reparar sus sectores y sacarlo en el disquete (`A:`). Lo que haya en el disquete al amanecer se queda en el equipo: documentos, programas e instaladores.
 
-Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para empezar una noche, abre **Sesión nocturna** en el escritorio o elige **Esperar a las 02:11** en el menú Inicio.
+Para jugar, abre `index.html` con doble clic. No hay que instalar nada.
+
+> **Rama `vercel`:** versión para publicar en Vercel con cuentas de usuario y el progreso guardado en una base de datos. Instrucciones en [`DESPLIEGUE.md`](DESPLIEGUE.md). Para empezar una noche, abre **Sesión nocturna** en el escritorio o elige **Esperar a las 02:11** en el menú Inicio.
 
 ## Cómo se juega
 

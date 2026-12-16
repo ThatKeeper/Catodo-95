@@ -105,6 +105,7 @@ function bucle(ahora) {
 }
 Sis.filtro = Juego.puedeAbrir;
 if (!Juego.iniciar()) Sis.arrancar();
+Nube.iniciar(); // copia en la red: solo en la versión publicada
 requestAnimationFrame(bucle);
 // Por si se cierra el navegador a mitad de una noche
 addEventListener('pagehide', () => { Casa.guardar(); if (Juego.noche) Casa.guardarNoche(Juego.noche); });

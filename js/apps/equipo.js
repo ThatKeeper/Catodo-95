@@ -95,7 +95,7 @@ Apps.equipo = {
       .forEach(([a, b], i) => { UI.texto(a, x + 118, y + 40 + i * 15, '#606060'); UI.texto(b, x + 182, y + 40 + i * 15); });
     UI.grupo(x, y + 122, w, 68, 'Empezar de cero');
     UI.parrafo('Borra tus archivos, el progreso de las noches y los ajustes. El equipo vuelve a estar como al principio.', x + 12, y + 138, w - 136);
-    if (UI.boton(v.id + 'bo', x + w - 112, y + 145, 100, 21, 'Borrar todo')) Sis.mensaje('Borrar todo', 'Se perderán tus archivos, todo lo que hayas rescatado y la noche que esté a medias. ¿Continuar?', 'aviso',
-      [['Borrar', () => { Almacen.guardar = () => { }; Almacen.borrarTodo(); location.reload(); }], ['Cancelar']]);
+    if (UI.boton(v.id + 'bo', x + w - 112, y + 145, 100, 21, 'Borrar todo')) Sis.mensaje('Borrar todo', 'Se perderán tus archivos, todo lo que hayas rescatado y la noche que esté a medias' + (typeof Nube !== 'undefined' && Nube.usuario ? ', también en tu copia en la red' : '') + '. ¿Continuar?', 'aviso',
+      [['Borrar', async () => { if (typeof Nube !== 'undefined' && Nube.usuario) await Nube.vaciar(); Almacen.guardar = () => { }; Almacen.borrarTodo(); location.reload(); }], ['Cancelar']]);
   },
 };
