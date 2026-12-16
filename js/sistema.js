@@ -282,7 +282,7 @@ const Sis = (() => {
   function tinte(icono) {
     return tintes[icono] ||= (() => {
       const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
-      g.drawImage(Iconos.g[icono], 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000080'; g.fillRect(0, 0, 32, 32); return c;
+      g.drawImage(Iconos.g[icono] || Iconos.g.exe, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000080'; g.fillRect(0, 0, 32, 32); return c;
     })();
   }
   function vaciarPapelera() {

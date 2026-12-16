@@ -131,6 +131,7 @@ const Archivos = (() => {
       if (!n.padre) return n.tipo === 'disco' ? (n.letra || id.toUpperCase()) + ':\\' : n.nombre;
       return this.ruta(n.padre).replace(/\\?$/, '\\') + n.nombre;
     },
-    icono: n => n.tipo === 'app' ? n.dato : n.tipo === 'papelera' && hijos('papelera').length ? 'papelerallena' : n.tipo === 'disco' ? (n.icono || 'disco') : n.tipo,
+    // un acceso directo usa el icono de su programa (la lista está en js/nucleo/juego.js)
+    icono: n => n.tipo === 'app' ? (typeof Juego !== 'undefined' && Juego.PROGRAMAS.find(p => p.id === n.dato)?.icono) || n.dato : n.tipo === 'papelera' && hijos('papelera').length ? 'papelerallena' : n.tipo === 'disco' ? (n.icono || 'disco') : n.tipo,
   };
 })();

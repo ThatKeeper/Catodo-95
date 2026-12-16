@@ -19,7 +19,7 @@ const UI = {
   textoCentrado(s, x, y, w, h, c = this.T.texto, o = {}) { this.texto(s, x + Math.floor((w - Fuente.ancho(s, o.negrita) * (o.escala || 1)) / 2), Fuente.centroY(y, h), c, o); },
   parrafo(s, x, y, w, c) { const l = Fuente.lineas(s, w); l.forEach((r, i) => this.texto(r.s, x, y + i * Fuente.LINEA, c)); return l.length * Fuente.LINEA; },
   icono(n, x, y, grande, gris) {
-    const im = (grande ? Iconos.g : Iconos.p)[n];
+    const im = (grande ? Iconos.g : Iconos.p)[n] || (grande ? Iconos.g : Iconos.p).exe; // si falta un icono, uno genérico
     if (!im) return;
     this.ctx.globalAlpha = gris ? .35 : 1;
     this.ctx.drawImage(im, Math.round(x), Math.round(y));
