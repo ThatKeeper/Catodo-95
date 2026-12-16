@@ -1,31 +1,64 @@
-# Cátodo 95
+# Catodo-95
 
-Base del videojuego: un monitor CRT con un escritorio pixel art dentro.
-Para verlo, abre `index.html` con doble clic. No hay que instalar nada.
+Un roguelike que ocurre dentro de un ordenador antiguo. Cada noche, a las 02:11, el equipo se enciende solo y abre la **sesión 412**: aparece un disco `D:` que se va estropeando. Hasta las 06:00 tienes que encontrar el archivo que el equipo intenta recuperar, reparar sus sectores y sacarlo en el disquete (`A:`). Lo que haya en el disquete al amanecer se queda en el equipo: documentos, programas e instaladores.
+
+Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para empezar una noche, abre **Sesión nocturna** en el escritorio o elige **Esperar a las 02:11** en el menú Inicio.
+
+## Cómo se juega
+
+- **El tiempo avanza con lo que haces.** Abrir una carpeta, copiar un archivo o finalizar un proceso cuesta minutos. Mientras no haces nada, el reloj no se mueve. Cada 5 minutos hay un *tic*: las anomalías actúan y el daño del disco se extiende.
+- **La memoria es limitada.** Cada programa abierto (también minimizado) ocupa memoria. La consola ocupa menos que el Explorador.
+- **Los fragmentos** (`.frg`) tienen sectores perdidos: archivos `FILE000x.CHK` repartidos por `D:`. Hay que llevar los que tienen la firma correcta a la carpeta del fragmento y usar *Reparar*. Algunas noches también falta una palabra, que se escribe en el Bloc de notas.
+- **Las anomalías** son procesos (`svch0st.exe`, `mstask.exe`...). El Visor de sucesos dice dónde trabajan y el Administrador de tareas puede finalizarlas, pero vuelven si su archivo de origen sigue en el disco.
+- **Si la estabilidad llega a 0**, aparece una pantalla azul: la noche termina y deja una secuela.
 
 ## Dónde está cada cosa
 
 | Archivo | Qué contiene |
 | --- | --- |
-| `js/apps/juego.js` | **Tu juego.** Cambia el objeto `Juego`; las instrucciones están al principio del archivo |
-| `js/apps/equipo.js` | Este equipo: los ajustes |
-| `js/apps/explorador.js` | Explorador de archivos |
-| `js/apps/bloc.js`, `visor.js` | Bloc de notas y visor de imágenes |
-| `js/sistema.js` | Escritorio, ventanas, barra de tareas, menús y arranque |
-| `js/ui.js` | Botones, casillas, deslizadores y los dos temas |
-| `js/crt.js` | Filtro CRT y marco del monitor (WebGL) |
-| `js/escena.js` | Habitación y botones del monitor |
-| `js/config.js` | Ajustes por defecto y estilos del filtro |
-| `js/iconos.js`, `fuente.js`, `fondos.js` | Iconos, letra y fondos, dibujados por código |
-| `js/archivos.js` | Disco virtual (se guarda en el navegador) |
+| `js/nucleo/datos.js` | **Las reglas en números**: costes, memoria, anomalías, condiciones, hallazgos |
+| `js/nucleo/campana.js` | **El contenido narrativo**: fragmentos, relleno del disco, páginas web, notas |
+| `js/nucleo/volumen.js` | Genera con una semilla el disco `D:` de cada noche |
+| `js/nucleo/noche.js` | Reglas de una noche: reloj, tics, recursos, anomalías, daño y reparación. Sin interfaz |
+| `js/nucleo/comandos.js` | Intérprete de la consola y de los scripts `.bat` |
+| `js/nucleo/casa.js` | Progresión permanente y guardado con firma y copia |
+| `js/nucleo/juego.js` | Une las reglas con el escritorio: empezar, guardar, reanudar y el amanecer |
+| `js/nucleo/bus.js` | Sucesos entre módulos |
+| `js/apps/*.js` | Programas: Explorador, Bloc, Administrador de tareas, CATODO.COM, Sesión nocturna, Reproductor, Cátodo Net, Desborde, ada... |
+| `js/sistema.js` | Escritorio, ventanas, barra de tareas, menús, arranque, pantalla azul |
+| `js/archivos.js` | Disco virtual con volúmenes montables (se guarda en el navegador) |
+| `js/ui.js` | Botones, casillas, deslizadores y los temas |
+| `js/crt.js`, `js/escena.js` | Filtro CRT (WebGL), habitación y monitor |
+| `js/iconos.js`, `js/iconos_catodo.js`, `js/fuente.js`, `js/fondos*.js` | Iconos, letra y fondos, dibujados por código |
+| `img/`, `favicon.ico` | Icono de la aplicación y favicon |
+| `docs/` | Propuesta de diseño, lore y bocetos del icono |
 
-## Añadir un icono al escritorio
+## Pruebas
 
-1. Crea `js/apps/miapp.js` con `Apps.miapp = { titulo, icono, w, h, dibujar(v, x, y, w, h) { ... } }`.
-2. Enlázalo en `index.html` junto a los demás programas.
-3. Añádelo a la lista `ESCRITORIO`, al principio de `js/sistema.js`.
+Las reglas no dependen del navegador, así que se prueban con Node:
+
+```bash
+node test/nucleo.test.js
+```
+
+## Iconos
+
+`img/icono.svg` (dibujo grande) e `img/favicon.svg` (pixel art de 16 × 16) son los originales. Para regenerar los PNG y `favicon.ico`:
+
+```bash
+node tools/generar-iconos.js
+```
+
+## Añadir un programa
+
+1. Crea `js/apps/miapp.js` con `Apps.miapp = { titulo, icono, w, h, dibujar(v, x, y, w, h) { ... } }` y enlázalo en `index.html`.
+2. Añade su memoria y su coste de apertura en `Datos.APPS` (`js/nucleo/datos.js`).
+3. Añádelo a `PROGRAMAS` en `js/nucleo/juego.js` para que salga en el escritorio y en el menú Inicio.
 
 ## Teclas
 
 - Explorador: `Enter` abre, `F2` cambia el nombre, `Supr` borra, `Retroceso` sube un nivel.
+- Consola: flechas arriba y abajo para el historial.
 - Doble clic en la barra de título: maximizar.
+
+Nada de esto toca archivos, procesos ni ajustes reales del ordenador: todo vive en el disco virtual y se guarda en el `localStorage` del navegador.

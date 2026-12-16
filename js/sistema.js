@@ -3,15 +3,11 @@
    Un programa nuevo se registra así (ver los de js/apps):
      Apps.miapp = { titulo, icono, w, h, redim, unica,
                     crear(arg) -> estado,  dibujar(v, x, y, w, h),  cerrar(v) }
-   y se abre con Sis.abrir('miapp', arg). Para ponerlo en el escritorio, añádelo a ESCRITORIO. */
+   y se abre con Sis.abrir('miapp', arg). El escritorio y el menú Inicio los rellena Juego.refrescar
+   (js/nucleo/juego.js) según lo que esté instalado. Sis.filtro(id) puede impedir que se abra un programa. */
 const Apps = {};
 
-const ESCRITORIO = [
-  { nombre: 'Este equipo', icono: () => 'equipo', abrir: () => Sis.abrir('equipo') },
-  { nombre: 'Explorador', icono: () => 'explorador', abrir: () => Sis.abrir('explorador', 'c') },
-  { nombre: 'Desborde', icono: () => 'juego', abrir: () => Sis.abrir('juego') },
-  { nombre: 'Papelera', icono: () => Archivos.icono(Archivos.ver('papelera')), abrir: () => Sis.abrir('explorador', 'papelera'), papelera: true },
-];
+const ESCRITORIO = [];
 // Programas que se instalan más tarde: aparecen en el menú Inicio. { nombre, icono, abrir }
 const INSTALADOS = [];
 
@@ -20,6 +16,7 @@ const Sis = (() => {
   const ctx = lienzo.getContext('2d');
   const suave = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let VW, VH, ventanas = [], menu = null, estado = 'apagado', reloj = 0, selIcono = -1, arrastre = null, n = 0, cuadros = 0, tFps = 0, fps = 0;
+  let lineasArranque = null, alArrancar = null, alAzul = null, alAmanecer = null, brillo = 0;
   UI.ctx = ctx;
 
   function resolucion(w) {
@@ -40,22 +37,51 @@ const Sis = (() => {
   /* --- Ventanas --- */
   const foco = () => { for (let i = ventanas.length - 1; i >= 0; i--) if (!ventanas[i].min) return ventanas[i]; return null; };
   const alFrente = v => { v.min = false; ventanas = ventanas.filter(x => x !== v).concat(v); selIcono = -1; };
-  function abrir(id, arg) {
+  function abrir(id, arg, sinFiltro) {
     const A = Apps[id];
+    if (!A) return null;
     const ya = ventanas.find(v => v.app === id && (A.unica || (A.misma && A.misma(v, arg))));
     if (ya) { alFrente(ya); return ya; }
+    const no = !sinFiltro && Sis.filtro?.(id, arg);
+    if (no) { mensaje(A.titulo, no, 'aviso'); return null; }
     const p = ventanas.filter(v => !v.modal).length % 5;
-    const v = { id: 'v' + (++n), app: id, titulo: A.titulo, icono: A.icono, w: A.w, h: A.h, x: 0, y: 0, e: A.crear ? A.crear(arg) : {} };
+    const v = { id: 'v' + (++n), app: id, arg, titulo: A.titulo, icono: A.icono, w: A.w, h: A.h, x: 0, y: 0, e: A.crear ? A.crear(arg) : {} };
     v.x = Math.round(Math.min(84 + p * 16, Math.max(0, VW - v.w - 4 - (4 - p) * 4))); v.y = Math.round(Math.min(14 + p * 14, Math.max(0, VH - UI.T.barra - v.h - 2)));
     ajustar(v); ventanas.push(v); selIcono = -1;
-    Sonido.abrir();
+    Sonido.abrir(); Bus.emit('ventana.abierta', v);
     return v;
   }
-  function cerrar(v) {
+  function cerrar(v, callado) {
+    if (!ventanas.includes(v)) return;
     Apps[v.app].cerrar?.(v);
     ventanas = ventanas.filter(x => x !== v);
-    Sonido.cerrar();
+    if (!callado) Sonido.cerrar();
+    Bus.emit('ventana.cerrada', v);
   }
+  // Cuadro para escribir un texto (contraseñas, nombres). fn(texto) al aceptar
+  function pedir(titulo, texto, fn, oculto = true) {
+    const v = { id: 'v' + (++n), app: 'pedir', modal: true, titulo, icono: 'info', w: 272, h: 96 + Fuente.lineas(texto, 200).length * 12, e: { texto, fn, campo: { s: '', c: 0 }, oculto } };
+    v.x = (VW - v.w) >> 1; v.y = (VH - v.h - 30) >> 1;
+    ventanas.push(v); Sonido.aviso();
+  }
+  Apps.pedir = {
+    dibujar(v, x, y, w, h) {
+      const e = v.e, c = e.campo;
+      UI.icono('info', x + 10, y + 8, true);
+      const th = UI.parrafo(e.texto, x + 54, y + 8, 200);
+      for (const t of UI.teclas) {
+        if (t.k === 'Enter') { cerrar(v); e.fn(c.s); return; }
+        if (t.k === 'Escape') { cerrar(v); return; }
+        UI.editar(c, t.pegar ? { pegar: t.pegar.replace(/\n/g, '') } : t);
+      }
+      const fy = y + 14 + th, ver = e.oculto ? '*'.repeat(c.s.length) : c.s;
+      UI.campo(x + 54, fy, w - 68, 18);
+      UI.texto(ver, x + 58, Fuente.centroY(fy, 18), '#000000');
+      if (UI.t % 1 < .5) UI.rect(x + 58 + Fuente.ancho(ver.slice(0, c.c)) + 1, fy + 4, 1, 10, '#000000');
+      if (UI.boton(v.id + 'a', x + w - 160, y + h - 28, 72, 21, 'Aceptar')) { cerrar(v); e.fn(c.s); }
+      if (UI.boton(v.id + 'c', x + w - 82, y + h - 28, 72, 21, 'Cancelar')) cerrar(v);
+    },
+  };
   // Cuadro de diálogo. botones: [['Texto', función], ...]
   function mensaje(titulo, texto, icono = 'info', botones = [['Aceptar']]) {
     const lin = Fuente.lineas(texto, 200).length, v = { id: 'v' + (++n), app: 'mensaje', modal: true, titulo, icono: 'info', w: 272, h: 70 + Math.max(36, lin * 12), e: { texto, icono, botones } };
@@ -153,7 +179,7 @@ const Sis = (() => {
     if (m.banda) {
       ctx.drawImage(Fondos.degradado(19, m.h - 6, T.vista ? '#4c90b8' : '#1084d0', T.vista ? '#103048' : '#000060', true, 12), m.x + 3, m.y + 3);
       ctx.save(); ctx.translate(m.x + 1, m.y + m.h - 8); ctx.rotate(-Math.PI / 2);
-      UI.texto('Cátodo', 0, 1, '#ffffff', { negrita: true }); UI.texto('95', Fuente.ancho('Cátodo ', true) + 3, 1, '#a8d8ff', { negrita: true });
+      UI.texto('Catodo', 0, 1, '#ffffff', { negrita: true }); UI.texto('-95', Fuente.ancho('Catodo', true) + 2, 1, '#7cf2ff', { negrita: true });
       ctx.restore();
     }
     const usables = m.items.map((i, k) => i && !i.off ? k : -1).filter(k => k >= 0);
@@ -181,15 +207,13 @@ const Sis = (() => {
     if (elegido) { menu = null; Sonido.clic(); elegido.fn?.(); }
   }
   const menuInicio = () => abrirMenu(1, VH, [
-    { t: 'Desborde', icono: 'juego', fn: () => abrir('juego') },
     { t: 'Explorador', icono: 'explorador', fn: () => abrir('explorador', 'c') },
-    { t: 'Bloc de notas', icono: 'texto', fn: () => abrir('bloc') },
-    { t: 'Este equipo', icono: 'equipo', fn: () => abrir('equipo') },
     ...INSTALADOS.map(p => ({ t: p.nombre, icono: p.icono, fn: p.abrir })),
+    { t: 'Este equipo', icono: 'equipo', fn: () => abrir('equipo') },
     null,
     { t: document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa', icono: 'pantalla', fn: pantallaCompleta },
-    { t: 'Reiniciar', icono: 'reiniciar', fn: arrancar },
-    { t: 'Apagar', icono: 'apagar', fn: () => Monitor.alternar() },
+    ...(Juego.noche ? [{ t: 'Apagar el equipo', icono: 'apagar', negrita: true, fn: () => Juego.apagar() }]
+      : [{ t: 'Esperar a las 02:11', icono: 'sesion', fn: () => Juego.empezar() }, { t: 'Reiniciar', icono: 'reiniciar', fn: arrancar }, { t: 'Apagar', icono: 'apagar', fn: () => Monitor.alternar() }]),
   ], true);
   // el navegador la exige dentro de un gesto del usuario; si la niega, se avisa
   function pantallaCompleta() {
@@ -200,6 +224,12 @@ const Sis = (() => {
   /* --- Escritorio --- */
   function dibujarEscritorio() {
     ctx.drawImage(Fondos.obtener(Config.fondo, VW, VH), 0, 0);
+    if (Juego.noche) {
+      UI.rect(0, 0, VW, VH, '#020818a8');
+      // el daño del disco D: se nota en el fondo: líneas que no se dibujan bien
+      const dan = Archivos.todos().filter(n => n.corrupta).length;
+      for (let i = 0; i < Math.min(12, dan); i++) { const y = (Math.floor(UI.t * 3 + i * 37) * 53) % VH; UI.rect(0, y, VW, 1, i % 2 ? '#7cf2ff14' : '#ff3a4a14'); }
+    }
     UI.capaActual = 'escritorio';
     let tocado = false;
     ESCRITORIO.forEach((ic, i) => {
@@ -210,6 +240,8 @@ const Sis = (() => {
         else if (UI.derecho) abrirMenu(UI.mx, UI.my, [{ t: 'Abrir', icono: 'abrir', negrita: true, fn: ic.abrir }, ...(ic.papelera ? [{ t: 'Vaciar papelera', icono: 'borrar', off: !Archivos.hijos('papelera').length, fn: vaciarPapelera }] : [])]);
       }
       iconoConNombre(ic.icono(), ic.nombre, x, y, w, sel, '#ffffff');
+      // secuela de una pantalla azul: un icono que ya no se dibuja bien
+      if (i === 1 && Casa.datos.secuelas.includes('icono')) { ctx.globalAlpha = .5; ctx.globalCompositeOperation = 'lighter'; UI.icono(ic.icono(), x + 18 + (UI.t * 7 % 3 | 0), y, true); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; UI.rect(x + 18, y + 12 + (UI.t * 5 % 18 | 0), 32, 2, '#ff3a4a80'); }
     });
     if (UI.capa === 'escritorio' && !tocado) {
       if (UI.pulsado) selIcono = -1;
@@ -264,7 +296,7 @@ const Sis = (() => {
       UI.icono('logo', 5 + d, y + 5 + d); UI.texto('Inicio', 24 + d, Fuente.centroY(y + 3, H - 5) + d, T.texto, { negrita: true });
     }
     // tareas
-    const vs = ventanas.filter(v => !v.modal).sort((a, b) => +a.id.slice(1) - +b.id.slice(1)), x0 = T.vista ? 34 : 64, fin = VW - 70;
+    const R = Juego.recursos(), bw = R ? 196 : 62, vs = ventanas.filter(v => !v.modal).sort((a, b) => +a.id.slice(1) - +b.id.slice(1)), x0 = T.vista ? 34 : 64, fin = VW - bw - 8;
     const an = Math.min(104, Math.floor((fin - x0) / Math.max(1, vs.length))), f = foco();
     vs.forEach((v, i) => {
       const x = x0 + i * an, w = an - 3, on = v === f, enc = UI.sobre(x, y + 3, w, H - 5);
@@ -275,38 +307,83 @@ const Sis = (() => {
       UI.texto(Fuente.recortar(v.titulo, w - 26, on && !T.vista), x + 22 + d, Fuente.centroY(y + 3, H - 5) + d, T.vista ? '#ffffff' : T.texto, { negrita: on && !T.vista });
       if (enc && UI.pulsado) { Sonido.clic(); if (on) v.min = true; else alFrente(v); }
     });
-    // bandeja
-    const bx = VW - 64;
-    if (!T.vista) { UI.rect(bx, y + 3, 62, H - 5, T.cara); UI.marco(bx, y + 3, 62, H - 5, T.sombra, T.luz); }
+    // bandeja: de noche enseña la memoria, la temperatura y la estabilidad
+    const bx = VW - bw - 2, ct = T.vista ? '#ffffff' : T.texto;
+    if (!T.vista) { UI.rect(bx, y + 3, bw, H - 5, T.cara); UI.marco(bx, y + 3, bw, H - 5, T.sombra, T.luz); }
     UI.icono(Config.volumen && Config.sonidos ? 'altavoz' : 'mudo', bx + 4, y + 5);
     if (UI.sobre(bx, y, 22, H) && UI.pulsado) { Config.sonidos = !Config.sonidos; Config.guardar(); Sonido.clic(); }
-    const h = new Date(), hora = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0');
-    UI.texto(hora, VW - 6 - Fuente.ancho(hora), Fuente.centroY(y + 3, H - 5), T.vista ? '#ffffff' : T.texto);
+    if (R) {
+      const cy = Fuente.centroY(y + 3, H - 5), barra = (px, v, max, c, ayuda) => {
+        UI.rect(px, y + 8, 22, 8, T.vista ? '#00000060' : '#808080'); UI.rect(px + 1, y + 9, Math.round(20 * Math.min(1, v / max)), 6, c);
+        if (UI.sobre(px - 2, y, 26, H)) UI.ayudaBarra = ayuda;
+      };
+      UI.ayudaBarra = '';
+      const mem = R.ram > R.ramMax ? '#ff9040' : '#7cf2ff', tc = R.temp >= Datos.TEMP_AVISO ? '#ff3a4a' : R.temp > 65 ? '#ffb040' : '#5cff8a', ec = R.estab < 30 ? '#ff3a4a' : R.estab < 60 ? '#ffb040' : '#5cff8a';
+      UI.texto('MB', bx + 24, cy, ct); barra(bx + 40, R.ram, R.ramMax, mem, `Memoria: ${R.ram} de ${R.ramMax} MB`);
+      UI.texto(R.temp + '°', bx + 66, cy, tc); UI.texto('E', bx + 90, cy, ct); barra(bx + 98, R.estab, 100, ec, `Estabilidad: ${R.estab}%`);
+      if (UI.sobre(bx + 22, y, 100, H) && UI.pulsado) { Sonido.clic(); abrir(Casa.instalado('tareas') ? 'tareas' : 'sesion'); }
+      if (UI.ayudaBarra) { const a = Fuente.ancho(UI.ayudaBarra) + 10; UI.rect(Math.min(VW - a - 2, UI.mx - a / 2), y - 16, a, 14, '#ffffe1'); UI.marco(Math.min(VW - a - 2, UI.mx - a / 2), y - 16, a, 14, '#505860'); UI.texto(UI.ayudaBarra, Math.min(VW - a - 2, UI.mx - a / 2) + 5, y - 15, '#101418'); }
+    }
+    const h = new Date(), hora = R ? Noche.hora(Juego.noche) : String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0');
+    UI.texto(hora, VW - 6 - Fuente.ancho(hora, !!R), Fuente.centroY(y + 3, H - 5), R ? '#ffd75e' : ct, { negrita: !!R });
+    if (R && UI.sobre(VW - 40, y, 40, H) && UI.pulsado) { Sonido.clic(); abrir('sesion'); }
   }
 
   /* --- Arranque --- */
-  function arrancar() { ventanas.slice().forEach(v => Apps[v.app].cerrar?.(v)); ventanas = []; menu = null; selIcono = -1; arrastre = null; reloj = 0; estado = suave ? 'escritorio' : 'arranque'; }
+  function arrancar() { ventanas.slice().forEach(v => Apps[v.app].cerrar?.(v)); ventanas = []; menu = null; selIcono = -1; arrastre = null; reloj = 0; lineasArranque = null; estado = suave ? 'escritorio' : 'arranque'; if (Juego.noche) arrancarNoche(['Catodo BIOS v1.0', '', 'Reiniciando la sesión 412...'], null); }
+  // Arranque de la sesión nocturna: líneas de BIOS propias y, al terminar, alTerminar()
+  function arrancarNoche(lineas, alTerminar) {
+    ventanas.slice().forEach(v => Apps[v.app].cerrar?.(v)); ventanas = []; menu = null; selIcono = -1; arrastre = null;
+    reloj = 0; lineasArranque = lineas; alArrancar = alTerminar; estado = 'arranque';
+  }
+  const terminarArranque = () => { estado = 'escritorio'; UI.pulsado = false; UI.doble = false; UI.teclas = []; Sonido.inicio(); const f = alArrancar; alArrancar = null; f?.(); };
   function dibujarArranque() {
     UI.rect(0, 0, VW, VH, '#000000');
     const t = reloj;
+    if (lineasArranque) {
+      UI.icono('logo', 12, 12);
+      lineasArranque.forEach((s, i) => s && t > i * .22 && UI.texto(s, i ? 12 : 34, (i ? 20 : 14) + i * 13, i ? (/^Aviso/.test(s) ? '#ffb040' : /D:/.test(s) ? '#7cf2ff' : '#c0c0c0') : '#ffffff'));
+      if (Math.floor(t * 4) % 2) UI.rect(12, 24 + lineasArranque.length * 13, 6, 2, '#c0c0c0');
+      if (t > lineasArranque.length * .22 + 1.1 || (t > .4 && (UI.pulsado || UI.teclas.length))) terminarArranque();
+      return;
+    }
     if (t < 1.5) {
       UI.icono('logo', 12, 12);
-      const l = ['Cátodo BIOS v1.0', '', `Memoria: ${Math.min(65536, Math.floor(t * 110000))} KB${t > .6 ? ' OK' : ''}`, t > .7 && 'Teclado ......... OK', t > .85 && 'Ratón ........... OK', t > 1 && 'Disco (C:) ...... OK', t > 1.2 && 'Iniciando Cátodo 95...'];
+      const l = ['Catodo BIOS v1.0', '', `Memoria: ${Math.min(65536, Math.floor(t * 110000))} KB${t > .6 ? ' OK' : ''}`, t > .7 && 'Teclado ......... OK', t > .85 && 'Ratón ........... OK', t > 1 && 'Disco (C:) ...... OK', t > 1.2 && 'Iniciando Catodo-95...'];
       l.forEach((s, i) => s && UI.texto(s, i ? 12 : 34, (i ? 20 : 14) + i * 13, i ? '#c0c0c0' : '#ffffff'));
       if (Math.floor(t * 4) % 2) UI.rect(12, 124, 6, 2, '#c0c0c0');
     } else {
       ctx.drawImage(Fondos.obtener('aurora', VW, VH), 0, 0);
       const cx = VW >> 1, cy = (VH >> 1) - 46;
       ctx.drawImage(Iconos.p.logo, cx - 40, cy - 46, 80, 80);
-      const a = (Fuente.ancho('Cátodo ', true) + Fuente.ancho('95', true)) * 3, x = cx - (a >> 1), y = cy + 40;
-      UI.texto('Cátodo', x + 2, y + 2, '#04101c', { negrita: true, escala: 3 }); UI.texto('Cátodo', x, y, '#ffffff', { negrita: true, escala: 3 });
-      const x2 = x + Fuente.ancho('Cátodo ', true) * 3;
-      UI.texto('95', x2 + 2, y + 2, '#04101c', { negrita: true, escala: 3 }); UI.texto('95', x2, y, '#ffd75e', { negrita: true, escala: 3 });
+      const a = (Fuente.ancho('Catodo', true) + Fuente.ancho('-95', true)) * 3 + 4, x = cx - (a >> 1), y = cy + 40;
+      UI.texto('Catodo', x + 2, y + 2, '#04101c', { negrita: true, escala: 3 }); UI.texto('Catodo', x, y, '#ffffff', { negrita: true, escala: 3 });
+      const x2 = x + Fuente.ancho('Catodo', true) * 3 + 4;
+      UI.texto('-95', x2 + 2, y + 2, '#04101c', { negrita: true, escala: 3 }); UI.texto('-95', x2, y, '#7cf2ff', { negrita: true, escala: 3 });
       UI.rect(cx - 71, y + 58, 142, 12, '#000000'); UI.marco(cx - 71, y + 58, 142, 12, '#808080', '#ffffff');
       const p = Math.min(14, Math.floor((t - 1.5) / 1.5 * 15));
       for (let i = 0; i < p; i++) ctx.drawImage(Fondos.degradado(8, 8, '#8cc8ff', '#1c5fd8', true, 4), cx - 69 + i * 10, y + 60);
     }
-    if (t > 3.2 || UI.pulsado || UI.teclas.length) { estado = 'escritorio'; UI.pulsado = false; UI.doble = false; UI.teclas = []; Sonido.inicio(); }
+    if (t > 3.2 || UI.pulsado || UI.teclas.length) terminarArranque();
+  }
+  // Pantalla azul: fin de la noche por un error grave
+  function dibujarAzul() {
+    UI.rect(0, 0, VW, VH, '#0000a8');
+    const cx = VW >> 1, l = ['Se ha producido un error grave en 0028:C0011E36', 'en VXD VMM(01) + 00010E36. Se cerrará la sesión 412.', '', 'Lo que esté en el disquete (A:) se conservará.', 'Lo demás se perderá.', '', 'Pulsa cualquier tecla para continuar _'];
+    const tt = ' CATODO-95 ', a = Fuente.ancho(tt, true) + 8;
+    UI.rect(cx - (a >> 1), 70, a, 14, '#a8a8a8'); UI.texto(tt, cx - (a >> 1) + 4, 71, '#0000a8', { negrita: true });
+    l.forEach((s, i) => UI.texto(s, 40, 100 + i * 14, '#ffffff'));
+    if (reloj > 1.2 && (UI.pulsado || UI.teclas.length)) { const f = alAzul; alAzul = null; estado = 'escritorio'; UI.pulsado = false; UI.teclas = []; f?.(); }
+  }
+  // Amanecer: el equipo se apaga y vuelve el día
+  function dibujarAmanecer() {
+    const k = Math.min(1, reloj / 2.4);
+    UI.rect(0, 0, VW, VH, '#000000');
+    ctx.globalAlpha = Math.max(0, Math.sin(k * Math.PI));
+    ctx.drawImage(Fondos.degradado(VW, VH, '#f8b070', '#1c2c58', true, 12), 0, 0);
+    UI.textoCentrado('06:00', 0, (VH >> 1) - 20, VW, 20, '#ffffff', { negrita: true, escala: 2 });
+    ctx.globalAlpha = 1;
+    if (reloj > 2.4 || (reloj > .6 && (UI.pulsado || UI.teclas.length))) { estado = 'escritorio'; UI.pulsado = false; UI.teclas = []; const f = alAmanecer; alAmanecer = null; Sonido.inicio(); f?.(); }
   }
 
   const FLECHA = ['1', '11', '121', '1221', '12221', '122221', '1222221', '12222221', '122222221', '1222222222', '1222221111', '12212211', '1211221', '11 1221', '1   1221', '    1221', '     11'];
@@ -324,6 +401,9 @@ const Sis = (() => {
     UI.cursor = 'flecha';
     if (estado === 'apagado') UI.rect(0, 0, VW, VH, '#000000');
     else if (estado === 'arranque') dibujarArranque();
+    else if (estado === 'azul') dibujarAzul();
+    else if (estado === 'amanecer') dibujarAmanecer();
+    else if (estado === 'corte') { UI.rect(0, 0, VW, VH, '#000000'); if (reloj > 1.3) arrancarNoche(['Catodo BIOS v1.0', '', 'El equipo se apagó de forma inesperada.', 'Recuperando la sesión 412...'], null); }
     else {
       if (arrastre) {
         const { v, dx, dy, tam } = arrastre, A = Apps[v.app];
@@ -347,6 +427,7 @@ const Sis = (() => {
       ventanas.slice().forEach(v => { if (!v.min && ventanas.includes(v)) { UI.capaActual = v.id; dibujarVentana(v, v === f); } });
       dibujarBarra();
       Avisos.dibujar(dt);
+      if (brillo > 0) { UI.rect(0, 0, VW, VH, `rgba(124,242,255,${Math.min(.35, brillo)})`); brillo = Math.max(0, brillo - dt * 2); }
       UI.teclas = hab ? teclasTodas : [];
       if (menu) dibujarMenu();
       UI.capaActual = null;
@@ -359,7 +440,13 @@ const Sis = (() => {
 
   resolucion(Config.resolucion);
   return {
-    lienzo, cuadro, abrir, cerrar, mensaje, abrirMenu, arrancar, resolucion, iconoConNombre, vaciarPapelera, suave,
+    lienzo, cuadro, abrir, cerrar, mensaje, pedir, abrirMenu, arrancar, arrancarNoche, resolucion, iconoConNombre, vaciarPapelera, suave, filtro: null,
+    get ventanas() { return ventanas; },
+    // efectos de la noche
+    parpadeo(f) { if (!suave) brillo = Math.max(brillo, f * .4); if (f > .3 && typeof Monitor !== 'undefined' && !suave) Monitor.degauss = Math.max(Monitor.degauss, f * .5); },
+    corte() { estado = 'corte'; reloj = 0; menu = null; },
+    pantallaAzul(fn) { if (estado === 'azul') return; alAzul = fn; estado = 'azul'; reloj = 0; menu = null; Sonido.aviso(); },
+    amanecer(fn) { alAmanecer = fn; estado = 'amanecer'; reloj = 0; menu = null; },
     apagar() { arrancar(); estado = 'apagado'; },
     get VW() { return VW; }, get VH() { return VH; }, get fps() { return fps; }, get foco() { return foco(); }, get estado() { return estado; },
   };

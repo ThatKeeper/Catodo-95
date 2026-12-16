@@ -10,6 +10,7 @@ const Avisos = (() => {
   return {
     retener: null, // función opcional: mientras devuelva true, los avisos nuevos esperan
     poner(a) { if (cola.length < 12) cola.push(a); },
+    vaciar() { cola = []; act = null; },
     dentro() { if (!act) return false; const m = medida(); return UI.dentro(m.x, m.y, W, m.h); },
     dibujar(dt) {
       if (!act) {

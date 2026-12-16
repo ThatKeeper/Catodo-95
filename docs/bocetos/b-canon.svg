@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- B · Cañón de electrones: el tubo visto de lado, el haz que sale del cátodo y el punto donde golpea -->
+  <defs>
+    <linearGradient id="vidrio" x1="0" x2="1"><stop offset="0" stop-color="#1c3c50"/><stop offset="1" stop-color="#0e2638"/></linearGradient>
+    <linearGradient id="haz" x1="0" x2="1"><stop offset="0" stop-color="#ffb040"/><stop offset=".25" stop-color="#7cf2ff" stop-opacity=".9"/><stop offset="1" stop-color="#e8feff"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#e8feff" stop-opacity=".9"/><stop offset=".4" stop-color="#7cf2ff" stop-opacity=".3"/><stop offset="1" stop-color="#7cf2ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="10" y="10" width="236" height="236" rx="52" fill="#06121c" stroke="#2a4a5e" stroke-width="3"/>
+  <!-- cuello, embudo y pantalla -->
+  <path d="M34 112 H86 L176 52 Q200 50 206 60 Q222 128 206 196 Q200 206 176 204 L86 144 H34 Z" fill="url(#vidrio)" stroke="#5a8aa4" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M190 56 Q214 128 190 200" fill="none" stroke="#7cf2ff" stroke-opacity=".5" stroke-width="6"/>
+  <!-- cátodo -->
+  <rect x="42" y="118" width="16" height="20" rx="3" fill="#ffb040"/>
+  <!-- haz, ligeramente desviado: no va al centro -->
+  <path d="M58 128 L120 128 Q160 128 196 98" fill="none" stroke="url(#haz)" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="198" cy="96" r="30" fill="url(#halo)"/>
+  <circle cx="198" cy="96" r="8" fill="#fff"/>
+</svg>
