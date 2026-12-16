@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- C · Señal: la traza de un osciloscopio de rayos catódicos; un pulso (un bit) y luego un eco que no debería estar -->
+  <defs>
+    <radialGradient id="pantalla" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#0c2a22"/><stop offset="1" stop-color="#03100c"/></radialGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect x="10" y="10" width="236" height="236" rx="52" fill="#0a1a16"/>
+  <rect x="22" y="22" width="212" height="212" rx="44" fill="url(#pantalla)" stroke="#2a5a4a" stroke-width="3"/>
+  <g stroke="#1e4c3e" stroke-width="2">
+    <path d="M78 34V222M128 34V222M178 34V222M34 78H222M34 128H222M34 178H222"/>
+  </g>
+  <path d="M32 150 H78 V86 H118 V150 H136 Q146 150 150 132 Q156 112 162 150 Q166 164 172 150 Q176 142 180 150 H224" fill="none" stroke="#5cff8a" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M136 150 Q146 150 150 132 Q156 112 162 150 Q166 164 172 150 Q176 142 180 150" fill="none" stroke="#ffb040" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="224" cy="150" r="7" fill="#eaffef"/>
+</svg>
