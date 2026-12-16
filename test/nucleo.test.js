@@ -40,7 +40,7 @@ prueba('el volumen es el mismo con la misma semilla', () => {
 });
 
 prueba('cada noche tiene su fragmento, sus sectores y sus anomalías', () => {
-  for (let cap = 0; cap < 6; cap++) for (let s = 1; s < 40; s++) {
+  for (let cap = 0; cap < 11; cap++) for (let s = 1; s < 30; s++) {
     const G = cargar(), N = noche(G, cap, s * 97);
     const f = G.Archivos.ver(N.frg);
     assert.ok(f && f.tipo === 'fragmento', 'hay fragmento');
@@ -49,7 +49,11 @@ prueba('cada noche tiene su fragmento, sus sectores y sus anomalías', () => {
     assert.ok(N.procs.some(p => p.tipo === 'anomalia'), 'hay anomalías');
     assert.ok(G.Archivos.todos().some(n => n.corrupta), 'hay daño inicial');
     if (cap === 0) assert.ok(G.Archivos.todos().some(n => n.hallazgo === 'tareas'), 'la primera noche ofrece el administrador de tareas');
-    if (cap === 4) { const r = G.Archivos.ver(f.padre); assert.ok(r.clave === 'ada' && r.oculto, 'el último está en una carpeta oculta con clave'); }
+    if (cap === 4) { const r = G.Archivos.ver(f.padre); assert.ok(r.clave === 'ada' && r.oculto, 'el último de la época 1 está en una carpeta oculta con clave'); }
+    if (cap === 9) { const r = G.Archivos.ver(f.padre); assert.ok(r.clave === 'desborde' && r.oculto, 'el último de la época 2 también'); }
+    if (cap === 7) assert.ok(N.procs.some(p => p.anomalia === 'ciego'), 'la noche 8 tiene a el que no deja ver');
+    if (cap === 5) assert.ok(G.Archivos.todos().some(n => n.hallazgo === 'carta'), 'la noche 6 ofrece la carta de ajuste');
+    assert.ok(G.Noche.textoFragmento(G.Noche.espec(N), f).length > 20, 'el texto se puede leer');
   }
 });
 
@@ -116,6 +120,15 @@ prueba('finalizar el proceso Sistema es una pantalla azul; ada.exe no se puede c
   assert.strictEqual(G.Noche.finalizar(N, h.pid).error, 'Acceso denegado.');
   const r = G.Noche.finalizar(N, N.procs.find(q => q.nombre === 'Sistema').pid);
   assert.ok(r.S.some(s => s[0] === 'azul')); assert.strictEqual(N.fin, 'azul');
+});
+
+prueba('el que no deja ver tapa nombres y se destapan al finalizarlo', () => {
+  const G = cargar(), N = noche(G, 7, 321), A = G.Archivos, p = N.procs.find(q => q.anomalia === 'ciego');
+  A.crear('texto', p.carpeta, 'visible.txt', 'hola', { integ: 100 });
+  G.Noche.tic(N, { apps: [] }, []);
+  assert.ok(A.todosHijos(p.carpeta).some(n => n.ciego), 'hay nombres tapados');
+  G.Noche.finalizar(N, p.pid); G.Noche.tic(N, { apps: [] }, []);
+  assert.ok(!A.todos().some(n => n.ciego), 'se destapan');
 });
 
 prueba('la memoria cuenta procesos y programas abiertos', () => {

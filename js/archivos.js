@@ -11,7 +11,7 @@ const Archivos = (() => {
     { id: 'juegos', nombre: 'Juegos', tipo: 'carpeta', padre: 'c' },
     { id: 'rescate', nombre: 'Rescate', tipo: 'carpeta', padre: 'c' },
     { id: 'programas', nombre: 'Archivos de programa', tipo: 'carpeta', padre: 'c' },
-    { id: 'leeme', nombre: 'Léeme.txt', tipo: 'texto', padre: 'c', tam: 2, dato: 'Catodo-95\n\nHaz doble clic en los iconos para abrirlos y clic derecho para ver más opciones.\n\nEste equipo es de segunda mano. El vendedor dijo que a veces se enciende solo de madrugada y que no le diéramos importancia.\n\nSi quieres ver qué hace por la noche, abre Sesión nocturna en el escritorio.\n\nEn Este equipo están los ajustes: el filtro CRT, el tema, el fondo y el sonido.' },
+    { id: 'leeme', nombre: 'Léeme.txt', tipo: 'texto', padre: 'c', tam: 2, dato: 'Catodo-95\n\nHaz doble clic en los iconos para abrirlos y clic derecho para ver más opciones.\n\nEste equipo es de segunda mano. El vendedor, un tal Marcos, dijo que a veces se enciende solo de madrugada y que no le diéramos importancia. No quiso explicar nada más.\n\nSi quieres ver qué hace por la noche, abre Sesión nocturna en el escritorio.\n\nEn Este equipo están los ajustes: el filtro CRT, el tema, el fondo y el sonido.' },
     { id: 'notas', nombre: 'notas.txt', tipo: 'texto', padre: 'docs', tam: 1, dato: 'Mis notas\n\n- ' },
     { id: 'i1', nombre: 'Colinas.bmp', tipo: 'imagen', padre: 'imgs', tam: 230, dato: 'colinas' },
     { id: 'i2', nombre: 'Costa.bmp', tipo: 'imagen', padre: 'imgs', tam: 230, dato: 'costa' },

@@ -42,7 +42,9 @@ Apps.explorador = {
     if (n && e.nombre.s.trim() !== n.nombre) { Archivos.renombrar(n, e.nombre.s); Juego.accion(Datos.COSTES.renombrar); }
     e.nombre = null;
   },
-  renombrar(v, n) { v.e.sel = n.id; v.e.nombre = { id: n.id, s: n.nombre, c: n.nombre.replace(/\.[^.]+$/, '').length }; },
+  renombrar(v, n) {
+    if (n.ciego) return Sis.mensaje('Cambiar nombre', 'No se puede leer el nombre de este archivo.', 'aviso');
+    v.e.sel = n.id; v.e.nombre = { id: n.id, s: n.nombre, c: n.nombre.replace(/\.[^.]+$/, '').length }; },
   eliminar(v, n) {
     if (Archivos.ruta(n.id).startsWith('Papelera')) Sis.mensaje('Eliminar', `¿Borrar "${n.nombre}" para siempre?`, 'aviso', [['Borrar', () => { Archivos.borrar(n.id); Juego.accion(Datos.COSTES.borrar); }], ['Cancelar']]);
     else { Juego.tirar(n); Sonido.cerrar(); Juego.accion(Datos.COSTES.tirar); }
@@ -75,7 +77,7 @@ Apps.explorador = {
     if (n.corrupta) l.push('Estado: sectores dañados');
     if (n.clave) l.push(n.abierta ? 'Protegida (abierta)' : 'Protegida con contraseña');
     if (n.oculto) l.push('Atributos: oculto');
-    Sis.mensaje('Propiedades de ' + n.nombre, l.join('\n'), Archivos.esCarpeta(n) ? 'info' : 'info');
+    Sis.mensaje('Propiedades de ' + Juego.nombre(n), l.join('\n'), 'info');
   },
   reparar(n) {
     if (!Juego.noche) return Sis.mensaje('Reparar', 'Solo se puede reparar durante la sesión nocturna.');
@@ -169,7 +171,7 @@ Apps.explorador = {
         const nx = ix + (i % col) * CW, ny = cy + 6 + Math.floor(i / col) * CH - Math.round(e.scroll), ed = e.nombre?.id === n.id;
         const cort = this.port?.cortar && this.port.id === n.id;
         if (cort) UI.ctx.globalAlpha = .5;
-        Sis.iconoConNombre(Archivos.icono(n), ed ? '' : n.nombre, nx, ny, CW, !ed && e.sel === n.id, n.oculto ? '#808080' : T.texto, false);
+        Sis.iconoConNombre(Archivos.icono(n), ed ? '' : Juego.nombre(n), nx, ny, CW, !ed && e.sel === n.id, n.ciego ? '#7090a0' : n.oculto ? '#808080' : T.texto, false);
         UI.ctx.globalAlpha = 1;
         // daño: el icono se descompone en canales y pierde líneas
         if ((n.integ ?? 100) < 100) {

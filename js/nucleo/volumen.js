@@ -9,7 +9,8 @@ const Volumen = (() => {
   const firma = o => Array.from({ length: 4 }, () => '0123456789ABCDEF'[entero(o, 16)]).join('');
 
   // Partes del texto de un fragmento: una por sector. {palabra} marca la palabra que falta
-  const partes = cap => cap.texto.split('||');
+  const partes = cap => (typeof cap.texto === 'function' ? cap.texto(typeof Casa !== 'undefined' ? Casa.datos : null) : cap.texto).split('||');
+  const nombreFrg = cap => cap.archivo.replace(/\.[^.]+$/, '') + '.frg';
 
   /* cap: entrada de Campana.CAPITULOS o LIBRES. casa: { tiene(id) -> veces conseguido, instalados } */
   function generar(semilla, cap, nCap, casa) {
@@ -49,7 +50,7 @@ const Volumen = (() => {
     const trozos = partes(cap), nChk = trozos.length - 1;
     const sectores = Array.from({ length: nChk }, () => ({ tipo: 'chk', firma: firma(o), ok: false }));
     if (cap.palabra) sectores.push({ tipo: 'palabra', ok: false });
-    const frg = archivo(enZona(cap.zona), cap.archivo.replace(/\.txt$/, '.frg'), 'fragmento', cap.tam, '', { cap: cap.id, firma: firma(o), sectores });
+    const frg = archivo(enZona(cap.zona), nombreFrg(cap), 'fragmento', cap.tam, '', { cap: cap.id, firma: firma(o), sectores });
     let n = 0;
     for (const s of sectores.filter(s => s.tipo === 'chk')) {
       const donde = clave.found && azar(o) < .4 ? clave.found : elegir(o, normales().filter(c => c.id !== frg.padre)).id;
@@ -64,7 +65,7 @@ const Volumen = (() => {
     hall.push(...posibles.slice(0, 1 + entero(o, 2)));
     for (const h of hall) { const d = Datos.HALLAZGOS[h]; archivo(enZona(d.zona), d.nombre, d.tipo, d.tam, d.dato || '', { hallazgo: h }); }
     // anomalías: su archivo de origen. El proceso lo crea la noche
-    let lista = cap.anomalias ? cap.anomalias.slice() : barajar(o, Object.keys(Datos.ANOMALIAS).filter(a => Datos.ANOMALIAS[a].desde <= 4));
+    let lista = cap.anomalias ? cap.anomalias.slice() : barajar(o, Object.keys(Datos.ANOMALIAS).filter(a => Datos.ANOMALIAS[a].desde <= 6));
     lista = barajar(o, lista).slice(0, cap.nAnomalias || (cap.anomalias ? lista.length : 2 + entero(o, 2)));
     if (cap.huesped) lista.push('huesped');
     const origenes = lista.map(a => { const d = Datos.ANOMALIAS[a]; return { anomalia: a, nodo: archivo(enZona(d.origen), d.nombre, 'exe', 40 + entero(o, 80), '', { anomalia: a }).id }; });
@@ -74,6 +75,6 @@ const Volumen = (() => {
     return { nodos, frg: frg.id, origenes, hallazgos: hall, rng: o.rng, sig: k };
   }
   const disquete = capacidad => [{ id: 'a', nombre: 'Disquete', tipo: 'disco', padre: null, letra: 'A', icono: 'disquete', capacidad }];
-  return { generar, disquete, azar, entero, elegir, barajar, firma, partes };
+  return { generar, disquete, azar, entero, elegir, barajar, firma, partes, nombreFrg };
 })();
 if (typeof module !== 'undefined') module.exports = Volumen;

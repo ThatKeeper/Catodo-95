@@ -24,6 +24,7 @@ const Juego = (() => {
   function refrescar() {
     if (Casa.tiene('placa')) Fondos.nombres.placa = 'Placa';
     if (Casa.tiene('lluvia')) Fondos.nombres.lluvia = 'Lluvia';
+    if (Casa.tiene('recuerdo')) Fondos.nombres.recuerdo = 'Recuerdo';
     const esc = PROGRAMAS.filter(p => p.escritorio && Casa.instalado(p.id)).map(p => ({ nombre: p.corto || p.nombre, icono: () => p.icono, abrir: () => Sis.abrir(p.id, p.arg), app: p.id }));
     esc.push({ nombre: 'Papelera', icono: () => Archivos.icono(Archivos.ver('papelera')), abrir: () => Sis.abrir('explorador', 'papelera'), papelera: true });
     ESCRITORIO.length = 0; ESCRITORIO.push(...esc);
@@ -125,8 +126,11 @@ const Juego = (() => {
     for (const n of planos('a')) {
       if (n.tipo === 'fragmento') {
         if (n.falso || n.cap !== N.cap) { res.items.push(['nada', `${n.nombre}: era una copia vacía.`]); continue; }
-        const comp = Noche.completo(n), texto = Noche.textoFragmento(cap, n);
-        const d = Archivos.crear('texto', Archivos.ver(cap.destino) ? cap.destino : 'rescate', comp ? cap.archivo : cap.archivo.replace(/\.txt$/, ' (incompleto).txt'), texto, { tam: n.tam });
+        const comp = Noche.completo(n), texto = Noche.textoFragmento(cap, n), donde = Archivos.ver(cap.destino) ? cap.destino : 'rescate';
+        const d = cap.imagen
+          ? Archivos.crear('imagen', donde, comp ? cap.archivo : cap.archivo.replace(/\.(\w+)$/, ' (incompleto).$1'), cap.imagen, { tam: n.tam, ...(comp ? {} : { integ: 45 }) })
+          : Archivos.crear('texto', donde, comp ? cap.archivo : cap.archivo.replace(/\.(\w+)$/, ' (incompleto).$1'), texto, { tam: n.tam });
+        if (comp && cap.imagen) Casa.conseguir(cap.imagen);
         res.items.push([comp ? 'frag' : 'parcial', `${d.nombre} ${comp ? 'recuperado' : 'recuperado a medias'}`]);
         if (comp) res.completo = true; else res.parcial = true;
       } else if (n.hallazgo) {
@@ -143,6 +147,7 @@ const Juego = (() => {
     if (res.completo) {
       Casa.datos.fragmentos[cap.id] = 'completo';
       if (!N.libre) Casa.datos.capitulo++;
+      if (cap.cierre) setTimeout(() => Avisos.poner({ titulo: cap.cierre[0], texto: cap.cierre[1], icono: 'ada' }), 3500);
       if (cap.final) { Archivos.crear('texto', cap.final.destino, cap.final.archivo, cap.final.texto, { tam: 2 }); res.items.push(['frag', `Ha aparecido "${cap.final.archivo}" en Mis documentos.`]); }
     } else if (res.parcial) Casa.datos.fragmentos[cap.id] ||= 'parcial';
     if (motivo === 'azul') {
@@ -236,6 +241,8 @@ const Juego = (() => {
     if (n.tipo === 'config') return `[${n.nombre}]\n${Datos.HALLAZGOS[n.hallazgo]?.texto || ''}`;
     return Noche.estropear(n.dato || '', n.integ ?? 100, n.id);
   }
+  // Lo que tapa "el que no deja ver": el nombre se sustituye por ░ (la extensión se queda)
+  const nombre = n => n?.ciego ? n.nombre.replace(/[^.](?=[^.]*\.|[^.]*$)/g, '░') : n?.nombre;
   function apagar() {
     if (!N) return;
     Sis.mensaje('Apagar el equipo', `Son las ${Noche.hora(N)}. Si apagas ahora, se conservará lo que hayas copiado al disquete. ¿Apagar?`, 'aviso',
@@ -261,7 +268,7 @@ const Juego = (() => {
 
   return {
     get noche() { return N; }, get activa() { return !!N && !N.fin; }, get restaurando() { return restaurando; },
-    PROGRAMAS, refrescar, empezar, iniciar, amanecer, apagar, accion, explorar, bloqueada, desbloquear, trasladar, costeTraslado, tirar,
+    PROGRAMAS, nombre, refrescar, empezar, iniciar, amanecer, apagar, accion, explorar, bloqueada, desbloquear, trasladar, costeTraslado, tirar,
     finalizar, lanzar, leer, procesos, ctx, ajustar, sincronizar, atrasar, puedeAbrir, guardar, enNoche, mostrar,
     recursos: () => N && Noche.recursos(N, ctx()),
   };

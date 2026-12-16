@@ -84,7 +84,7 @@ const Comandos = (() => {
         if (bloqueada(n)) { di('Acceso denegado: carpeta protegida.'); break; }
         const l = A().esCarpeta(n) ? A().todosHijos(n.id).filter(h => !h.oculto || banderas.includes('/a')) : [n];
         di(` Directorio de ${A().ruta(n.id)}`); di('');
-        l.forEach(h => di(`${A().esCarpeta(h) ? '<DIR>   ' : kb(h).padStart(8)}  ${h.nombre}${h.oculto ? '  (oculto)' : ''}${h.corrupta ? '  (dañada)' : ''}`));
+        l.forEach(h => di(`${A().esCarpeta(h) ? '<DIR>   ' : kb(h).padStart(8)}  ${J?.nombre ? J.nombre(h) : h.nombre}${h.oculto ? '  (oculto)' : ''}${h.corrupta ? '  (dañada)' : ''}`));
         if (!l.length) di('(vacía)');
         if (n.capacidad) di(`${Math.max(0, n.capacidad - A().tamano(n.id))} KB libres`);
         coste = C().comando; break;
@@ -163,7 +163,7 @@ const Comandos = (() => {
       }
       case 'buscar': case 'find': {
         if (!pos[0]) { di('Uso: buscar texto'); break; }
-        const l = A().todos().filter(n => n.padre && may(n.nombre).includes(may(pos.join(' '))) && (!n.oculto || banderas.includes('/a')) && !(J?.bloqueada?.(A().ver(n.padre))));
+        const l = A().todos().filter(n => n.padre && !n.ciego && may(n.nombre).includes(may(pos.join(' '))) && (!n.oculto || banderas.includes('/a')) && !(J?.bloqueada?.(A().ver(n.padre))));
         l.slice(0, 12).forEach(n => di(A().ruta(n.id)));
         di(l.length ? `${l.length} encontrados.` : 'No se ha encontrado nada.'); coste = C().buscar; break;
       }

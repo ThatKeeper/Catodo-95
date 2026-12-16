@@ -305,12 +305,12 @@ El rediseño (`docs/PROPUESTA.md`) puede usar este lore **casi intacto**; lo que
 - Desborde pasa a ser un objeto del mundo (minijuego reducido) que se usa para cosas concretas del lore: por ejemplo, ver una partida grabada de Ada, formar una palabra para abrir algo o terminar la partida de la sesión 412.
 - «ada» encaja como la anomalía **Huésped**, que no se elimina, se convive con ella.
 
-**Decisiones de lore que necesito de ti** (puedes contestar más adelante; el núcleo jugable no depende de ellas):
-1. ¿Se mantienen E., Ada, Marcos y las fechas (2003-2007)?
-2. ¿Lo que le pasó a Ada sigue siendo ambiguo, se aclara al final o se cambia?
-3. ¿Quién es el jugador y cómo llega al equipo?
-4. ¿Mantengo el final actual («tu turno») como final de la campaña, o lo pensamos de nuevo?
-5. ¿Qué es la sesión 412: la manera de jugar de Ada que sigue ejecutándose (como ahora) u otra cosa?
+**Decisiones de lore tomadas** (se pueden cambiar en `js/nucleo/campana.js`):
+1. **Se mantienen** E., Ada, Marcos y las fechas de 2003 a 2007.
+2. **Lo que le pasó a Ada sigue siendo ambiguo.** Nada lo confirma; solo «dejó de jugar en abril», la copia de seguridad interrumpida del 11/04/2007 y «no tengas pena».
+3. **El jugador compró el equipo de segunda mano a Marcos.** E. se lo dejó al mudarse, con el encargo de no apagarlo y de pasárselo a «alguien que no haga preguntas». Lo cuentan el `Léeme.txt` y `respuesta de Marcos.txt`.
+4. **El final «tu turno» se mantiene** como cierre de la campaña escrita (noche 10, `para ti.txt`).
+5. **La sesión 412 es la forma de jugar de Ada, que sigue ejecutándose.** Cada noche el programa vuelve a montar el disco tal y como estaba la última vez que ella jugó; eso es el disco D:. El daño es lo que el programa ya no recuerda. Las anomalías son los «malos» que pidió Ada (el que repite, el que se come las cartas, el que no deja ver), y ada.exe es «el que no puse yo».
 
 ---
 
@@ -345,3 +345,23 @@ Al implementar el primer bloque jugable he **reutilizado los documentos de la se
 ### 10.3 Cambio en un texto original
 
 `a quien encuentre esto.txt` empezaba con «Si has llegado aquí es que has terminado una partida entera». Ahora dice: «Si has llegado aquí es que has sacado lo que yo no me atreví a borrar. Gracias.» y «Solo que lo dejes encenderse de vez en cuando. Cuando nadie lo mira, los registros se van quedando en blanco.» El resto es igual.
+
+
+---
+
+## 11. Época 2 · Sesiones (noches 6 a 10)
+
+Usa el lore que en la versión anterior se conseguía jugando a Desborde y ahora hay que rescatar.
+
+| Noche | Fragmento | Dónde acaba | Lo nuevo |
+| --- | --- | --- | --- |
+| 6 | `sesiones.log` | C:\Juegos | Incluye tus noches como sesiones 413 en adelante y una **nota de E. nueva**: «cada noche el programa vuelve a montar el disco tal y como estaba la última vez que ella jugó. Lo que se estropea es lo que ya no recuerda.» Falta la palabra «recuerda»; la pista es `hoja de reglas.txt` de Ada. Esa noche aparece el instalador de la **Carta de ajuste**, «más antigua que el propio juego» |
+| 7 | `respuesta de Marcos.txt` | Mis documentos | **Nuevo.** Marcos acepta quedarse el equipo, promete no apagarlo y darlo a «alguien que no haga preguntas». Cierra el hueco de cómo llega el equipo al jugador |
+| 8 | `versiones (2).txt` | C:\Juegos | Fecha del cambio: el día real en que juegas. Aparece la anomalía nueva **dispdib.dll, «el que no deja ver»**, que tapa los nombres de los archivos (solo se distinguen por la firma). ada.exe deja notas: «el que no deja ver lo puse yo. es para que mires las firmas y no los nombres.» |
+| 9 | `Recuerdo.bmp` | Mis imágenes | **Fragmento de imagen**: al completarlo aparece la foto de las dos personas bajo el árbol y se puede poner de fondo. Si se rescata a medias, la imagen queda dañada |
+| 10 | `para ti.txt` | C:\ | En la carpeta oculta `D:\412`, con la contraseña **desborde** («la contraseña es el nombre del juego. se lo puse yo.»). Texto original adaptado: «he mirado tus noches», «ahora te paras antes de copiar nada». Al amanecer, ada dice: «tu turno.» |
+
+**Otros añadidos**
+- **El Administrador de tareas** describe cada anomalía con el nombre que le dieron E. y Ada (el que repite, el que se come las cartas, el que no deja ver, el que mira la hora, el que no puse yo) en cuanto se rescatan las `notas de diseño.txt`. Antes solo pone «Descripción no disponible».
+- **Respuestas nuevas de ada** sobre Marcos («marcos cumplió: no lo apagó y no hizo preguntas. tú tampoco, hasta ahora.») y sobre la foto («esa tarde perdí. fue la única.»).
+- **Las noches libres** empiezan después de la noche 10.

@@ -19,14 +19,15 @@ Apps.sesion = {
     UI.texto(t1, x + 8, y + 5, color, { negrita: true });
     UI.texto(Fuente.recortar(t2, w - 16), x + 8, y + 19, '#a8c8d8');
   },
+  epoca(i) { const l = Campana.EPOCAS.filter(e => e.desde <= i); return `Época ${l.length}: ${l.pop().nombre}`; },
   noche(v, x, y, w, h, N) {
     const cap = Noche.espec(N), f = Archivos.ver(N.frg), R = Juego.recursos(), restante = Math.floor(Noche.restante(N));
-    this.cabecera(x, y, w, `${Noche.hora(N)}  ·  quedan ${Math.floor(restante / 60)} h ${String(restante % 60).padStart(2, '0')} min`, N.libre ? 'Noche libre' : `Noche ${N.nCap + 1} de ${Campana.CAPITULOS.length}`);
+    this.cabecera(x, y, w, `${Noche.hora(N)}  ·  quedan ${Math.floor(restante / 60)} h ${String(restante % 60).padStart(2, '0')} min`, N.libre ? 'Noche libre' : `${this.epoca(N.nCap)} · noche ${N.nCap + 1} de ${Campana.CAPITULOS.length}`);
     let fy = y + 42;
     const linea = (ok, s, c) => { UI.rect(x + 2, fy + 3, 7, 7, ok ? '#30b050' : ok === null ? '#c0c8d0' : '#e0a020'); UI.parrafo(s, x + 16, fy, w - 18, c); fy += Fuente.lineas(s, w - 18).length * 12 + 4; };
     UI.texto('Objetivo', x, fy, UI.T.texto, { negrita: true }); fy += 15;
     const visto = f && Archivos.ver(f.padre)?.visto, enA = Archivos.todos().filter(n => n.tipo === 'fragmento' && n.cap === N.cap && !n.falso && Archivos.volumenDe(n.id) === 'a');
-    linea(!!visto, f ? visto ? `Encontrar ${cap.archivo.replace(/\.txt$/, '.frg')}: está en ${Archivos.ruta(f.padre)}` : `Encontrar ${cap.archivo.replace(/\.txt$/, '.frg')} (firma ${N.firma}) en D:` : 'El fragmento ha desaparecido del disco.');
+    linea(!!visto, f ? visto ? `Encontrar ${Volumen.nombreFrg(cap)}: está en ${Archivos.ruta(f.padre)}` : `Encontrar ${Volumen.nombreFrg(cap)} (firma ${N.firma}) en D:` : 'El fragmento ha desaparecido del disco.');
     const ref = enA[0] || f;
     if (ref) linea(Noche.completo(ref), Noche.completo(ref) ? 'Reparar: todos los sectores están en su sitio.' : `Reparar: faltan ${Noche.faltantes(ref)}. Junta cada .CHK con esa firma en la carpeta del fragmento y usa Reparar.`);
     if (ref && ref.integ < 100) linea(false, `Integridad ${ref.integ}%: está estropeándose. Sácalo de las carpetas dañadas.`, '#c02818');

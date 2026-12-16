@@ -12,7 +12,7 @@ Apps.bloc = {
   dibujar(v, x, y, w, h) {
     UI.ayuda = '';
     const e = v.e, n = Archivos.ver(e.id), ed = this.editable(n);
-    v.titulo = n ? n.nombre + (ed ? '' : ' (solo lectura)') : 'Archivo borrado';
+    v.titulo = n ? Juego.nombre(n) + (ed ? '' : ' (solo lectura)') : 'Archivo borrado';
     v.icono = n ? Archivos.icono(n) === 'fragmento' ? 'fragmento' : n.tipo === 'script' ? 'script' : 'texto' : 'texto';
     if (n && !ed) e.s = Juego.leer(n);
     else if (n && n.dato !== e.s && Sis.foco !== v) e.s = n.dato; // otro programa lo ha cambiado

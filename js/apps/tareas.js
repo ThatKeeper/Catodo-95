@@ -35,7 +35,7 @@ Apps.tareas = {
       });
     });
     const p = l.find(q => q.pid === e.sel), by = y + lh + 6;
-    const dato = p && (p.tipo === 'sistema' ? Datos.SISTEMA.find(s => s.nombre === p.nombre)?.texto : p.tipo === 'app' ? 'Un programa abierto por ti.' : p.tipo === 'script' ? `Script ${p.nombre}. ${p.salida?.length ? 'Última salida: ' + p.salida.join(' / ') : 'Aún no ha hecho nada.'}` : 'Descripción no disponible.');
+    const dato = p && (p.tipo === 'sistema' ? Datos.SISTEMA.find(s => s.nombre === p.nombre)?.texto : p.tipo === 'app' ? 'Un programa abierto por ti.' : p.tipo === 'script' ? `Script ${p.nombre}. ${p.salida?.length ? 'Última salida: ' + p.salida.join(' / ') : 'Aún no ha hecho nada.'}` : this.descripcion(p));
     UI.recorte(x, by, w, 26, () => UI.parrafo(UI.ayuda || dato || 'Selecciona un proceso.', x, by, w, '#404850'));
     const bb = y + h - 22;
     if (UI.boton(v.id + 'fin', x, bb, 104, 21, 'Finalizar', { off: !p, ayuda: 'Cierra el proceso. Si tiene un archivo de origen en el disco, puede volver. 2 min.' })) {
@@ -51,6 +51,12 @@ Apps.tareas = {
     });
     const est = `${R.ram}/${R.ramMax} MB · CPU ${Math.min(999, R.cpu)}%`;
     UI.texto(est, x + w - Fuente.ancho(est), y - 22, R.cpu > 100 || R.ram > R.ramMax ? '#c02818' : '#606060');
+  },
+  // Las anomalías no tienen descripción... hasta que se rescatan las notas de diseño de E. y se sabe quién es quién
+  NOMBRES: { eco: 'el que repite', hambre: 'el que se come las cartas', ciego: 'el que no deja ver', calor: 'el calor (idea de A.)', reloj: 'el que mira la hora', huesped: 'el que no puse yo' },
+  descripcion(p) {
+    if (Casa.datos.fragmentos.diseno !== 'completo') return 'Descripción no disponible.';
+    return `Descripción: ${this.NOMBRES[p.anomalia] || 'no disponible'}. ${Datos.ANOMALIAS[p.anomalia]?.texto || ''}`;
   },
   rendimiento(v, x, y, w, h, N) {
     const e = v.e, R = Juego.recursos(), gw = w, gh = 74;

@@ -17,6 +17,7 @@ const Campana = {
   // Carpetas especiales que solo aparecen si la noche las pide
   ESPECIALES: {
     restos: ['RESTOS', null, { oculto: true, clave: 'ada' }],
+    sesion412: ['412', null, { oculto: true, clave: 'desborde' }],
   },
 
   /* --- Relleno: lo que hace que el disco parezca de alguien. [nombre, tipo, tam, dato] --- */
@@ -58,7 +59,12 @@ const Campana = {
     pagina_e: { titulo: 'Desborde · un juego casero', url: 'http://usuarios.catodonet.es/e/desborde.htm', texto: 'DESBORDE\nun juego de cartas para dos\n\nLo hice para jugar con mi hija. Coloca cartas con números, junta las que se parecen y haz que el contador no quepa en su casilla.\n\nDescargar versión 1.0 (380 KB)\n\nEsta página no se actualiza desde 2007.\nVisitas: 000412' },
   },
 
-  /* --- Fragmentos: lo que hay que rescatar. El texto se parte en trozos por "||": un trozo por sector --- */
+  /* --- Épocas: grupos de noches con un tema --- */
+  EPOCAS: [{ desde: 0, nombre: 'El equipo de E.' }, { desde: 5, nombre: 'Sesiones' }],
+
+  /* --- Fragmentos: lo que hay que rescatar. El texto se parte en trozos por "||": un trozo por sector.
+     {palabra} marca la palabra que falta. El texto puede ser una función de los datos de la casa (c),
+     que no existen en las pruebas (c = null). imagen: al completarlo aparece también esa imagen. --- */
   CAPITULOS: [
     { id: 'lista', archivo: 'lista del sábado.txt', destino: 'docs', zona: ['e_docs', 'e_escritorio'], tam: 140,
       anomalias: ['eco'], garantizado: ['tareas'], corrupcion: 1,
@@ -85,6 +91,35 @@ const Campana = {
       final: { archivo: 'a quien encuentre esto.txt', destino: 'docs', texto: 'Si has llegado aquí es que has sacado lo que yo no me atreví a borrar. Gracias.\n\nMe mudo y no puedo llevármelo. He pensado en hacer una copia, pero una copia no sería este equipo, y creo que está acostumbrado a su sitio.\n\nNo te pido que lo cuides. Solo que lo dejes encenderse de vez en cuando. Cuando nadie lo mira, los registros se van quedando en blanco.\n\nSi quieres saludar, escribe su nombre. No en el teclado: con las cartas.\n\nE.' },
       aviso: 'Esta noche el equipo busca «no borrar.txt». No aparece en ninguna carpeta visible.',
       texto: 'He comparado las sesiones de la noche con las de ella.\n\nEs su forma de jugar. Guarda los doses para el final. Nunca purga con el calor bajo. Cuando puede, coloca las cartas para que se lean igual al revés, aunque puntúe menos, porque le parece bonito.||\n\nEl programa guardaba cada jugada para ajustar la dificultad. Son cuatro años de jugadas. No me di cuenta de lo que estaba guardando.||\n\nAda dejó de jugar en {abril}.\nEl programa no.\n\nNo pienso apagar este equipo.' },
+
+    /* --- Época 2 · Sesiones: qué es la sesión 412 y quién está al otro lado --- */
+    { id: 'sesiones', archivo: 'sesiones.log', destino: 'juegos', zona: ['partidas', 'desborde'], tam: 240,
+      anomalias: ['eco', 'hambre', 'reloj'], garantizado: ['carta'], corrupcion: 2,
+      palabra: { palabra: 'recuerda', pista: ['ada_escritorio', 'hoja de reglas.txt', 'texto', 1, 'reglas de desborde (las mías)\n\n1. los doses al final\n2. si se lee igual al revés, vale más aunque no valga más\n3. el ordenador recuerda todo lo que juegas. papá dice que es para ponerlo difícil. yo creo que es para no aburrirse'] },
+      aviso: 'Esta noche el equipo busca «sesiones.log». Es el registro de todas las partidas.',
+      texto: c => 'sesion  fecha             usuario   duracion\n\n001   02/09/2003 17:30   ada y e.   41 min\n002   02/09/2003 18:15   ada y e.   55 min\n...||\n398   28/03/2007 19:02   ada   12 min\n399   11/04/2007 02:11   6 h 02 min\n400   12/04/2007 02:11   6 h 02 min\n...||\n412   sin fecha   en curso\n' +
+        (c ? c.hist.slice().reverse().map((h, i) => `${413 + i}   ${new Date(h.t).toLocaleDateString('es')} ${h.hora}   tú`).join('\n') : '') +
+        '\n\nLa sesión 412 sigue abierta.\n\nNota de e.: cada noche el programa vuelve a montar el disco tal y como estaba la última vez que ella jugó. Lo que se estropea es lo que ya no {recuerda}.' },
+    { id: 'marcos', archivo: 'respuesta de Marcos.txt', destino: 'docs', zona: ['e_datos', 'c2007'], tam: 160,
+      anomalias: ['eco', 'hambre', 'calor'], nAnomalias: 2, corrupcion: 2,
+      aviso: 'Esta noche el equipo busca «respuesta de Marcos.txt».',
+      texto: 'De: Marcos\nPara: e\nAsunto: Re: el equipo\nFecha: 20/06/2007\n\nE., he leído tu correo tres veces.||\n\nVale. Me lo quedo yo cuando te mudes. No lo apagaré, aunque no entiendo por qué no quieres apagarlo tú. Si algún día no puedo tenerlo, se lo daré a alguien que no haga preguntas.||\n\nY lo de que se encienda solo: será la placa. Mi primer ordenador hacía lo mismo.\n\nUn abrazo,\nMarcos' },
+    { id: 'versiones2', archivo: 'versiones (2).txt', destino: 'juegos', zona: ['desborde', 'partidas'], tam: 60,
+      anomalias: ['ciego', 'eco', 'hambre'], huesped: true, corrupcion: 2,
+      palabra: { palabra: 'dos', pista: ['e_datos', 'desborde.cfg', 'texto', 1, 'velocidad=2\nsonido=1\njugadores=2\nultimo=ada'] },
+      notas: ['he vuelto a tocar el código. no se lo digas a e.', 'el que no deja ver lo puse yo. es para que mires las firmas y no los nombres.', 'el modo para dos jugadores lo quitaron tres veces. yo lo pongo una.'],
+      aviso: 'Esta noche el equipo busca «versiones (2).txt». Ese archivo no existía.',
+      texto: () => `1.1  Vuelve el modo para {dos} jugadores.||\n\nFecha del cambio: ${new Date().toLocaleDateString('es')}\nAutor del cambio: A.||\n\nNotas: ya no hay nadie al otro lado, pero ahora estás tú.` },
+    { id: 'recuerdo', archivo: 'Recuerdo.bmp', destino: 'imgs', imagen: 'recuerdo', zona: ['ada_imgs', 'e_imgs', 'c2006'], tam: 230,
+      anomalias: ['ciego', 'hambre', 'calor', 'reloj'], nAnomalias: 3, corrupcion: 3,
+      aviso: 'Esta noche el equipo busca una imagen: «Recuerdo.bmp».',
+      texto: 'BM  256 x 192  16 colores\n\nDos personas sentadas bajo un árbol.||\nUna es más pequeña. Miran hacia el mismo sitio.||\nAtardecer. Nadie ha escrito la fecha.' },
+    { id: 'parati', archivo: 'para ti.txt', destino: 'c', zona: ['sesion412'], tam: 200,
+      anomalias: ['eco', 'hambre', 'calor', 'reloj', 'ciego'], nAnomalias: 3, huesped: true, corrupcion: 3,
+      notas: ['esta es la última que te pido.', 'está en una carpeta que se llama como la sesión. oculta, en la raíz de D:', 'la contraseña es el nombre del juego. se lo puse yo.', 'cuando lo saques, ya no hará falta que vengas todas las noches. pero puedes.'],
+      cierre: ['ada', 'tu turno.'],
+      aviso: 'Esta noche el equipo busca «para ti.txt». Lo ha dejado alguien para ti.',
+      texto: c => `he mirado tus noches. son ${c ? c.noches : 'muchas'}.\n\nlas primeras las jugabas con prisa. ahora te paras antes de copiar nada. yo también hacía eso.||\n\ne. creía que yo estaba dentro del programa. no es así. yo no estoy. está lo que hice, en el orden en que lo hice, y cuando alguien juega se vuelve a mover.||\n\ncon lo tuyo pasará igual. ya hay bastante. alguien lo encontrará y le parecerá raro que el equipo guarde las cosas de una manera.\n\nno es triste. es que no cabía y se ha desbordado.\n\ntu turno.\n\na.` },
   ],
   // Cuando termina la campaña escrita: noches libres con documentos menores
   LIBRES: [

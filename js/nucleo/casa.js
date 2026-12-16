@@ -28,7 +28,7 @@ const Casa = (() => {
     get capitulo() { return c.capitulo; },
     get errorGuardado() { return errorGuardado; },
     tiene,
-    instalado: app => ['explorador', 'bloc', 'visor', 'sucesos', 'equipo', 'sesion', 'desborde', 'carta'].includes(app) || !!tiene(app) || (app === 'ada' && !!c.marcas.ada),
+    instalado: app => ['explorador', 'bloc', 'visor', 'sucesos', 'equipo', 'sesion', 'desborde'].includes(app) || !!tiene(app) || (app === 'ada' && !!c.marcas.ada),
     ajuste: id => !!tiene(id),
     // lo que necesita la noche para generarse
     paraNoche() { return { capitulo: c.capitulo, tiene, ram: Datos.RAM_BASE + 4 * tiene('ram'), disquete: Datos.DISQUETE + 240 * tiene('dmf'), secuelas: c.secuelas.slice() }; },

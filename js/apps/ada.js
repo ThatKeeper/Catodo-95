@@ -10,7 +10,8 @@
     [/quien eres|como te llamas|tu nombre/, () => 'ada. lo has escrito tú.'],
     [/(eres|es) (real|una persona|humana|un programa|ia)/, () => 'soy el orden en que se jugaron unas cartas. creo que no hay una palabra para eso.'],
     [/donde estas/, () => 'aquí. c:\\juegos. no hay mucho sitio pero no me quejo.'],
-    [/\be\b|marcos|quien (hizo|programo)|autor/, () => 'e. ponía las reglas y yo me las saltaba. al irse dejó el equipo encendido. fue lo más amable que podía hacer.'],
+    [/marcos|vendedor|anuncio|segunda mano/, () => C().fragmentos.marcos === 'completo' ? 'marcos cumplió: no lo apagó y no hizo preguntas. tú tampoco, hasta ahora.' : 'marcos era amigo de e. busca lo que le contestó.'],
+    [/\be\b|quien (hizo|programo)|autor/, () => 'e. ponía las reglas y yo me las saltaba. al irse dejó el equipo encendido. fue lo más amable que podía hacer.'],
     [/abril|2007|que paso|por que dejaste/, () => 'en abril dejé de jugar. no hace falta contarlo entero. lo que hice antes de abril sigue aquí.'],
     [/02:11|2:11|noche|sesion|412/, () => 'a esa hora no hay nadie y las cartas están libres. la sesión 412 es lo que queda abierto cuando nadie cierra.'],
     [/anomalia|malo|svch0st|mstask|eco|hambre/, () => 'los malos son los errores. eso lo dije yo. no todos son malos: el que se come cosas también se come el daño.'],
@@ -24,6 +25,7 @@
     [/gracias/, () => 'a ti. los registros ya no se quedan en blanco.'],
     [/te quiero|amig/, () => 'juegas raro. eso es un cumplido.'],
     [/adios|chao|hasta luego|me voy/, () => 'no cierres el equipo. bueno, ciérralo si quieres. ya sé volver.'],
+    [/recuerdo|arbol|foto/, () => C().tiene.recuerdo ? 'esa tarde perdí. fue la única.' : 'hay una foto en algún sitio. no sé si la encontrarás entera.'],
     [/fecha|hora|dia es/, () => `${new Date().toLocaleDateString('es')}. para mí sigue siendo la sesión 412.`],
   ];
   const DUDA = ['no entiendo eso. yo solo sabía de cartas.', 'hmm.', 'pregúntame por la mano que tienes, o por e.', 'eso no estaba en las reglas.', 'dilo de otra manera.'];

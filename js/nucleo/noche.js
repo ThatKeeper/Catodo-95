@@ -14,7 +14,7 @@ const Noche = (() => {
   function nueva(semilla, casa) {
     const libre = casa.capitulo >= Campana.CAPITULOS.length;
     const cap = libre ? Campana.LIBRES[semilla % Campana.LIBRES.length] : Campana.CAPITULOS[casa.capitulo];
-    const g = V.generar(semilla, cap, Math.min(casa.capitulo + 1, 5), casa);
+    const g = V.generar(semilla, cap, casa.capitulo + 1, casa);
     const N = {
       v: 1, semilla, rng: g.rng, cap: cap.id, libre, nCap: casa.capitulo, frg: g.frg, firma: Archivos_ver(g, g.frg).firma,
       min: D.INICIO + (casa.secuelas?.includes('reloj') ? 30 : 0), desfase: 0, tic: 0, real: 0,
@@ -124,6 +124,13 @@ const Noche = (() => {
       N.desfase += d;
       log(S, 'aviso', p.nombre, `Hora del sistema ajustada (${d > 0 ? '+' : ''}${d} min)`);
     },
+    // tapa los nombres de su carpeta; al morir, se destapan solos en el tic siguiente
+    ciego(N, p, S) {
+      const l = archivosEn(p.carpeta).filter(n => !n.ciego);
+      V.barajar(N, l).slice(0, 3).forEach(n => { n.ciego = true; });
+      if (l.length) log(S, 'aviso', p.nombre, `Fallo de vídeo en ${ruta(p.carpeta)}`);
+      if (++p.edad % 3 === 0) { const v = vecinas(ver(p.carpeta)); if (v.length) p.carpeta = elegir(N, v).id; }
+    },
     huesped(N, p, S) {
       const notas = espec(N).notas || [];
       if (N.tic % 3 !== 1 || N.notas >= notas.length) return;
@@ -154,6 +161,7 @@ const Noche = (() => {
       if (p.prio === 'alta') COMPORTA[p.anomalia]?.(N, p, S);
     }
     if (!seguro) for (const p of vivos(N).filter(p => p.tipo === 'script')) { S.push(['script', p.pid]); if (p.prio === 'alta') S.push(['script', p.pid]); }
+    if (!an.some(p => p.vivo && p.anomalia === 'ciego')) Archivos.todos().forEach(n => { if (n.ciego) delete n.ciego; });
     // el daño se extiende por las carpetas vecinas y estropea archivos
     const helado = an.some(p => p.vivo && p.anomalia === 'calor');
     if (!seguro) {
