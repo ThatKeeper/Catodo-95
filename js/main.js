@@ -103,5 +103,8 @@ function bucle(ahora) {
   CRT.cuadro(Sis.lienzo, L, ahora / 1000, dt, Monitor.power, Monitor.degauss);
   requestAnimationFrame(bucle);
 }
-Sis.arrancar();
+Sis.filtro = Juego.puedeAbrir;
+if (!Juego.iniciar()) Sis.arrancar();
 requestAnimationFrame(bucle);
+// Por si se cierra el navegador a mitad de una noche
+addEventListener('pagehide', () => { Casa.guardar(); if (Juego.noche) Casa.guardarNoche(Juego.noche); });

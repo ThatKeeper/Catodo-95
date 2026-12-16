@@ -8,7 +8,8 @@ const TEMAS = {
 const UI = {
   ctx: null, mx: 0, my: 0, abajo: false, pulsado: false, soltado: false, derecho: false, doble: false, rueda: 0, teclas: [],
   activo: null, capa: null, capaActual: null, cursor: 'flecha', ayuda: '', t: 0, clips: [],
-  get T() { return TEMAS[Config.tema] || TEMAS.clasico; },
+  temaForzado: null, // una noche sin controlador de vídeo fuerza el tema clásico sin tocar el ajuste
+  get T() { return TEMAS[this.temaForzado || Config.tema] || TEMAS.clasico; },
 
   dentro(x, y, w, h) { return this.mx >= x && this.my >= y && this.mx < x + w && this.my < y + h; },
   sobre(x, y, w, h) { return this.capa === this.capaActual && this.dentro(x, y, w, h) && this.clips.every(c => this.dentro(...c)); },

@@ -22,6 +22,8 @@ const Juego = (() => {
     { id: 'carta', nombre: 'Carta de ajuste', icono: 'cartaajuste' },
   ];
   function refrescar() {
+    if (Casa.tiene('placa')) Fondos.nombres.placa = 'Placa';
+    if (Casa.tiene('lluvia')) Fondos.nombres.lluvia = 'Lluvia';
     const esc = PROGRAMAS.filter(p => p.escritorio && Casa.instalado(p.id)).map(p => ({ nombre: p.corto || p.nombre, icono: () => p.icono, abrir: () => Sis.abrir(p.id, p.arg), app: p.id }));
     esc.push({ nombre: 'Papelera', icono: () => Archivos.icono(Archivos.ver('papelera')), abrir: () => Sis.abrir('explorador', 'papelera'), papelera: true });
     ESCRITORIO.length = 0; ESCRITORIO.push(...esc);
@@ -151,7 +153,7 @@ const Juego = (() => {
     Casa.datos.hist.unshift({ t: Date.now(), cap: cap.id, motivo, hora: res.hora, completo: res.completo, items: res.items.length, estab: Math.round(N.estab) });
     Casa.suceso(motivo === 'azul' ? 'error' : 'info', 'Sesión 412', motivo === 'azul' ? 'La sesión terminó con un error grave.' : motivo === 'apagado' ? 'El equipo se apagó antes del amanecer.' : 'Ha amanecido. La sesión se ha cerrado.', res.hora);
     Casa.datos.ultimo = res;
-    cerrarVentanas(() => true);
+    cerrarVentanas(() => true); Avisos.vaciar();
     Archivos.desmontar('d'); Archivos.desmontar('a');
     N = null; UI.temaForzado = null;
     Casa.guardarNoche(null); Casa.guardar(); Archivos.guardar();
@@ -246,7 +248,7 @@ const Juego = (() => {
     accion(Datos.COSTES.ajuste);
   }
   function sincronizar() { if (!N) return; N.desfase = 0; accion(Datos.COSTES.hora); }
-  function atrasar() { if (!N) return; N.desfase -= 15; N.estab -= 10; Casa.suceso('aviso', 'Sistema', 'La hora del sistema se ha cambiado a mano.', Noche.hora(N)); accion(Datos.COSTES.hora); }
+  function atrasar() { if (!N || (N.atrasos || 0) >= 2) return; N.atrasos = (N.atrasos || 0) + 1; N.desfase -= 15; N.estab -= 10; Casa.suceso('aviso', 'Sistema', 'La hora del sistema se ha cambiado a mano.', Noche.hora(N)); accion(Datos.COSTES.hora); }
 
   // Filtro de Sis.abrir: en una noche, abrir un programa ocupa memoria y cuesta minutos
   function puedeAbrir(id) {

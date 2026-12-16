@@ -37,6 +37,11 @@ const Sonido = (() => {
     aviso: s(() => { tono(440, 0, .18, .12, 'triangle'); tono(330, .12, .3, .12, 'triangle'); }),
     inicio: s(() => [[311, 0], [466, .18], [622, .36], [932, .62], [784, .86]].forEach(([f, t]) => { tono(f, t, 1.3, .1, 'triangle'); tono(f / 2, t, 1.6, .06, 'sine'); })),
     boton: s(() => tono(160, 0, .05, .25, 'square', 60)),
+    // la noche: un tic del reloj, una anomalía que vuelve, algo que se rompe
+    tic: s(() => tono(90, 0, .05, .05, 'sine', 70)),
+    anomalia: s(() => { tono(1400, 0, .05, .04, 'square', 300); tono(60, .03, .25, .1, 'sawtooth', 40); }),
+    error: s(() => { tono(220, 0, .12, .1, 'square'); tono(160, .1, .2, .1, 'square'); }),
+    exito: s(() => [523, 659, 784, 1046].forEach((f, i) => tono(f, i * .07, .25, .06, 'triangle'))),
     degauss: s(() => { tono(58, 0, 1.3, .5, 'sawtooth', 48); tono(116, 0, .9, .2, 'sine', 90); }),
   };
 })();

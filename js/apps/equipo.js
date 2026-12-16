@@ -4,7 +4,8 @@ Apps.equipo = {
   crear: () => ({ tab: 'crt' }),
   dibujar(v, x, y, w, h) {
     UI.ayuda = '';
-    v.e.tab = UI.pestanas(v.id, x + 4, y + 5, w - 8, h - 9, [['crt', 'Filtro CRT'], ['pantalla', 'Pantalla'], ['sonido', 'Sonido'], ['sistema', 'Sistema']], v.e.tab);
+    v.titulo = v.e.tab === 'noche' ? 'Panel de control' : 'Este equipo';
+    v.e.tab = UI.pestanas(v.id, x + 4, y + 5, w - 8, h - 9, [['crt', 'Filtro CRT'], ['pantalla', 'Pantalla'], ['sonido', 'Sonido'], ['noche', 'Noche'], ['sistema', 'Sistema']], v.e.tab);
     this[v.e.tab](v, x + 12, y + 30, w - 24, h - 42);
   },
 
@@ -36,12 +37,14 @@ Apps.equipo = {
     Object.entries(TEMAS).forEach(([k, t], i) => { if (UI.opcion(id + k, x + 12 + i * 120, y + 22, t.nombre, C.tema === k)) { C.tema = k; C.guardar(); } });
     UI.grupo(x, y + 54, w, 118, 'Fondo');
     Object.entries(Fondos.nombres).forEach(([k, s], i) => {
-      const fx = x + 10 + i * 83, fy = y + 72, enc = UI.sobre(fx, fy, 78, 90), on = C.fondo === k;
-      UI.campo(fx, fy, 78, 60); UI.ctx.drawImage(Fondos.obtener(k, 148, 112), fx + 2, fy + 2, 74, 56);
-      if (on || enc) { UI.marco(fx, fy, 78, 60, on ? UI.T.sel : '#808080'); if (on) UI.marco(fx + 1, fy + 1, 76, 58, UI.T.sel); }
-      const a = Fuente.ancho(s), tx = fx + ((78 - a) >> 1);
-      if (on) UI.rect(tx - 3, fy + 65, a + 6, 13, UI.T.sel);
-      UI.texto(s, tx, Fuente.centroY(fy + 65, 13), on ? '#ffffff' : UI.T.texto);
+      const n = Object.keys(Fondos.nombres).length, cw = Math.min(78, Math.floor((w - 20) / n) - 5), chh = Math.round(cw * .75);
+      const fx = x + 10 + i * (cw + 5), fy = y + 72, enc = UI.sobre(fx, fy, cw, 90), on = C.fondo === k;
+      UI.campo(fx, fy, cw, chh); UI.ctx.drawImage(Fondos.obtener(k, 148, 112), fx + 2, fy + 2, cw - 4, chh - 4);
+      if (on || enc) { UI.marco(fx, fy, cw, chh, on ? UI.T.sel : '#808080'); if (on) UI.marco(fx + 1, fy + 1, cw - 2, chh - 2, UI.T.sel); }
+      s = Fuente.recortar(s, cw);
+      const a = Fuente.ancho(s), tx = fx + ((cw - a) >> 1);
+      if (on) UI.rect(tx - 3, fy + chh + 5, a + 6, 13, UI.T.sel);
+      UI.texto(s, tx, Fuente.centroY(fy + chh + 5, 13), on ? '#ffffff' : UI.T.texto);
       if (enc && UI.pulsado && !on) { C.fondo = k; C.guardar(); Sonido.clic(); }
     });
     UI.grupo(x, y + 180, w, 46, 'Resolución');
@@ -62,14 +65,37 @@ Apps.equipo = {
     if (UI.boton(id + 'pro', x, y + 112, 92, 21, 'Probar sonido', { off: !C.sonidos || !C.volumen })) Sonido.inicio();
   },
 
+  // Panel de control de la sesión nocturna: ajustes que cambian las reglas, con su precio
+  noche(v, x, y, w, h) {
+    const N = Juego.noche, id = v.id;
+    UI.grupo(x, y, w, 132, 'Rendimiento');
+    const l = Object.entries(Datos.AJUSTES);
+    l.forEach(([k, a], i) => {
+      const fy = y + 18 + i * 38, ok = Casa.ajuste(k);
+      if (!ok) { UI.texto('???', x + 12, fy, '#909090'); UI.parrafo('Falta un archivo de configuración. Quizá esté en algún disco.', x + 40, fy, w - 52, '#909090'); return; }
+      if (UI.casilla(id + k, x + 10, fy, a.nombre, !!N?.ajustes[k])) {
+        if (!N) Sis.mensaje(a.nombre, 'Este ajuste solo se puede cambiar durante la sesión nocturna.');
+        else { Juego.ajustar(k, !N.ajustes[k]); Sonido.clic(); }
+      }
+      UI.parrafo(a.texto, x + 28, fy + 14, w - 40, '#606060');
+    });
+    UI.grupo(x, y + 140, w, 84, 'Fecha y hora');
+    if (!N) { UI.parrafo(`Por el día la hora es la de verdad. De noche, aquí se puede corregir la hora del sistema.`, x + 12, y + 158, w - 24, '#606060'); return; }
+    UI.texto(`Hora del sistema: ${Noche.hora(N)}`, x + 12, y + 158);
+    UI.texto(N.desfase ? `Va ${Math.abs(N.desfase)} min ${N.desfase > 0 ? 'adelantada' : 'atrasada'}.` : 'Está en hora.', x + 12, y + 172, N.desfase > 0 ? '#c02818' : '#606060');
+    if (UI.boton(id + 'sin', x + 12, y + 192, 112, 21, 'Poner en hora', { off: !N.desfase, ayuda: 'Corrige lo que haya movido el reloj. 3 min.' })) Juego.sincronizar();
+    if (UI.boton(id + 'atr', x + 132, y + 192, 140, 21, 'Atrasar 15 minutos', { off: (N.atrasos || 0) >= 2, ayuda: 'Ganas 15 minutos de noche, pero el sistema pierde 10 de estabilidad. Dos veces por noche.' })) Juego.atrasar();
+    if (UI.ayuda) UI.texto(Fuente.recortar(UI.ayuda, w), x, y + h - 10, '#606060');
+  },
+
   sistema(v, x, y, w, h) {
     UI.ctx.drawImage(Iconos.g.equipo, x + 4, y + 4, 96, 96);
-    UI.texto('Cátodo 95', x + 118, y + 6, UI.T.texto, { negrita: true, escala: 2 });
+    UI.texto('Catodo-95', x + 118, y + 6, UI.T.texto, { negrita: true, escala: 2 });
     [['Pantalla', `${Sis.VW} × ${Sis.VH}`], ['Velocidad', `${Sis.fps} cuadros por segundo`], ['Vídeo', CRT.activo ? 'WebGL' : 'Básico, sin filtro CRT'], ['Archivos', `${Archivos.hijos('c').length} en Disco (C:)`]]
       .forEach(([a, b], i) => { UI.texto(a, x + 118, y + 40 + i * 15, '#606060'); UI.texto(b, x + 182, y + 40 + i * 15); });
     UI.grupo(x, y + 122, w, 68, 'Empezar de cero');
-    UI.parrafo('Borra tus archivos del escritorio y deja todos los ajustes como al principio.', x + 12, y + 138, w - 136);
-    if (UI.boton(v.id + 'bo', x + w - 112, y + 145, 100, 21, 'Borrar todo')) Sis.mensaje('Borrar todo', 'Se perderán los textos y carpetas que hayas creado aquí. ¿Continuar?', 'aviso',
+    UI.parrafo('Borra tus archivos, el progreso de las noches y los ajustes. El equipo vuelve a estar como al principio.', x + 12, y + 138, w - 136);
+    if (UI.boton(v.id + 'bo', x + w - 112, y + 145, 100, 21, 'Borrar todo')) Sis.mensaje('Borrar todo', 'Se perderán tus archivos, todo lo que hayas rescatado y la noche que esté a medias. ¿Continuar?', 'aviso',
       [['Borrar', () => { Almacen.guardar = () => { }; Almacen.borrarTodo(); location.reload(); }], ['Cancelar']]);
   },
 };

@@ -1,50 +1,36 @@
-/* ada: una consola que responde. Se desbloquea al escribir su nombre con las cartas.
-   Las respuestas se eligen por palabras clave; algunas dependen de lo que ya haya pasado en el perfil. */
+/* ada: una consola que responde. Se desbloquea al escribir su nombre con las cartas de Desborde,
+   después de rescatar el último fragmento de la primera época.
+   Las respuestas se eligen por palabras clave; algunas dependen de lo que ya haya pasado en la casa. */
 (() => {
-  const D = Desborde, sin = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const sin = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const frase = l => l[Math.floor(Math.random() * l.length)];
-  const jugada = () => {
-    const P = D.partida; if (!P || P.fase !== 'juego') return 'ahora no hay ninguna mano en la mesa. empieza una ronda y te digo qué haría.';
-    if (P.mano.concat(P.bus).some(id => P.ronda.ocultas[id])) return 'hay cartas boca abajo. yo tampoco las veo.';
-    // prueba combinaciones de la mano y recomienda la mejor que encuentra
-    const ids = P.mano.concat(P.bus).filter(id => !P.cartas[id].e).slice(0, 9), r = D.reglas(P); let mejor = null, nota = -1;
-    for (let m = 1; m < 1 << ids.length; m++) {
-      const l = ids.filter((_, i) => m >> i & 1); if (l.length > r.ranuras) continue; l.sort((a, b) => P.cartas[a].v - P.cartas[b].v);
-      for (const o of l.length > 3 ? [l, [...l.filter((_, i) => !(i % 2)), ...l.filter((_, i) => i % 2).reverse()]] : [l]) {
-        const a = D.analizar(P, o.map(id => P.cartas[id]), r); let b = a.vals.reduce((s, k) => s + (k || 0), 0), c = 1;
-        a.patrones.forEach(id => { const q = D.valorPatron(P, id, r); b += q.b; c += q.c; }); if (b * c > nota) { nota = b * c; mejor = [o, a]; }
-      }
-    }
-    if (!mejor) return 'con esa mano no haría nada.';
-    const pat = mejor[1].patrones.map(id => D.PATRONES[id].nombre.toLowerCase()).join(' y ');
-    return `yo pondría ${mejor[0].map(id => D.HEX[P.cartas[id].v]).join(' ')}. ${pat ? 'sale ' + pat + '.' : 'no es gran cosa.'} no he mirado tus programas.`;
-  };
+  const C = () => Casa.datos;
   const R = [
-    [/^(hola|buenas|hey|ey|saludos)/, () => frase(['hola.', 'hola otra vez.', `hola. van ${D.perfil.partidas} partidas, las he contado.`])],
+    [/^(hola|buenas|hey|ey|saludos)/, () => frase(['hola.', 'hola otra vez.', `hola. van ${C().noches} noches, las he contado.`])],
     [/quien eres|como te llamas|tu nombre/, () => 'ada. lo has escrito tú.'],
     [/(eres|es) (real|una persona|humana|un programa|ia)/, () => 'soy el orden en que se jugaron unas cartas. creo que no hay una palabra para eso.'],
     [/donde estas/, () => 'aquí. c:\\juegos. no hay mucho sitio pero no me quejo.'],
-    [/\be\b|marcos|quien (hizo|programo)|autor/, () => D.perfil.victorias ? 'e. ponía las reglas y yo me las saltaba. al irse dejó el equipo encendido. fue lo más amable que podía hacer.' : 'e. hizo el juego. te escribió una carta. termina una partida y la encontrarás.'],
-    [/abril|2007|que paso|por que dejaste/, () => D.perfil.docs.noborrar ? 'en abril dejé de jugar. no hace falta contarlo entero. lo que hice antes de abril sigue aquí.' : 'todavía no has leído lo suficiente para que eso tenga respuesta.'],
-    [/02:11|2:11|noche/, () => 'a esa hora no hay nadie y las cartas están libres. juego contra el sitio donde se sentaba e.'],
-    [/usuario anterior|anomalia|malo/, () => 'el último no lo puso e. soy yo mirando cómo juegas. perdona por lo de los valores repetidos.'],
-    [/jugar|dos jugadores|juntas|juntos/, () => { if (D.perfil.victorias) { D.perfil.marcas.companera = 1; D.guardarPerfil(); } return D.perfil.victorias ? 'vale. busca ada.exe en la tienda. no siempre estaré, pero si me instalas juego la primera contigo.' : 'primero termina una partida. luego hablamos.'; }],
-    [/ayuda|consejo|jugada|mano|carta|que hago|que harias/, jugada],
-    [/record|puntos|puntuacion/, () => `tu mejor ejecución es ${D.V.fmt(D.perfil.mejor)}. la mía no cabía en la casilla.`],
-    [/palabra/, () => { const f = Object.values(D.PALABRAS).filter(p => !D.perfil.palabras[p]); return f.length ? `prueba con una de ${f[0].length} letras que empiece por ${frase(f)[0].toLowerCase()}. el 0 es una o, el 5 una s.` : 'las tienes todas. ni yo las tenía.'; }],
-    [/calor|temperatura/, () => 'el calor fue idea mía. e. decía que los juegos no se calientan. le hice tocar la caja.'],
-    [/palindromo|espejo|al reves/, () => 'puntúa menos que otras cosas. pero míralo. 3 8 8 3. es bonito.'],
+    [/\be\b|marcos|quien (hizo|programo)|autor/, () => 'e. ponía las reglas y yo me las saltaba. al irse dejó el equipo encendido. fue lo más amable que podía hacer.'],
+    [/abril|2007|que paso|por que dejaste/, () => 'en abril dejé de jugar. no hace falta contarlo entero. lo que hice antes de abril sigue aquí.'],
+    [/02:11|2:11|noche|sesion|412/, () => 'a esa hora no hay nadie y las cartas están libres. la sesión 412 es lo que queda abierto cuando nadie cierra.'],
+    [/anomalia|malo|svch0st|mstask|eco|hambre/, () => 'los malos son los errores. eso lo dije yo. no todos son malos: el que se come cosas también se come el daño.'],
+    [/jugar|dos jugadores|juntas|juntos/, () => 'ya juegas conmigo. cada noche, a las 02:11.'],
+    [/ayuda|consejo|que hago|que harias/, () => frase(['mira la firma antes de mover nada. las copias mienten.', 'la consola gasta menos que el explorador. e. nunca la usaba.', 'si algo vuelve después de cerrarlo, busca de dónde sale.', 'el disquete es pequeño. elige.'])],
+    [/record|puntos|puntuacion|desborde/, () => `tu mejor partida de desborde es ${C().marcas.desborde || 0}. la mía no cabía en la casilla.`],
+    [/palabra/, () => { const f = Apps.desborde.PALABRAS.filter(p => !C().palabras[p]); return f.length ? `prueba con una de ${f[0].length} letras que empiece por ${frase(f)[0].toLowerCase()}. el 0 es una o, el 5 una s.` : 'las tienes todas. ni yo las tenía.'; }],
+    [/calor|temperatura|ventilador/, () => 'el calor fue idea mía. e. decía que los juegos no se calientan. le hice tocar la caja.'],
+    [/palindromo|espejo|al reves/, () => 'puntúa más que otras cosas. y además míralo. 3 8 8 3. es bonito.'],
     [/triste|miedo|muerta|muerte|muri/, () => 'no tengas pena. estoy a mitad de una partida.'],
     [/gracias/, () => 'a ti. los registros ya no se quedan en blanco.'],
     [/te quiero|amig/, () => 'juegas raro. eso es un cumplido.'],
     [/adios|chao|hasta luego|me voy/, () => 'no cierres el equipo. bueno, ciérralo si quieres. ya sé volver.'],
-    [/fecha|hora|dia es/, () => `${D.fecha(Date.now())}. para mí sigue siendo la sesión 412.`],
+    [/fecha|hora|dia es/, () => `${new Date().toLocaleDateString('es')}. para mí sigue siendo la sesión 412.`],
   ];
   const DUDA = ['no entiendo eso. yo solo sabía de cartas.', 'hmm.', 'pregúntame por la mano que tienes, o por e.', 'eso no estaba en las reglas.', 'dilo de otra manera.'];
 
   Apps.ada = {
     titulo: 'ada', icono: 'ada', w: 320, h: 220, minw: 220, minh: 130, redim: true, unica: true,
-    crear: () => ({ lin: [['a', D.perfil.marcas.hablo ? 'has vuelto.' : 'hola. has escrito mi nombre.'], ...(D.perfil.marcas.hablo ? [] : [['a', 'hacía mucho que nadie lo ponía en ese orden.']])], s: '', c: 0, cola: null, t: 0 }),
+    crear: () => ({ lin: [['a', C().marcas.hablo ? 'has vuelto.' : 'hola. has escrito mi nombre.'], ...(C().marcas.hablo ? [] : [['a', 'hacía mucho que nadie lo ponía en ese orden.']])], s: '', c: 0, cola: null, t: 0 }),
     dibujar(v, x, y, w, h) {
       const e = v.e, NA = '#ffb040';
       for (const t of UI.teclas) {
@@ -52,7 +38,7 @@
           const q = e.s.trim(); if (!q || e.cola) continue;
           e.lin.push(['tu', q]); e.s = ''; e.c = 0; const n = sin(q), r = R.find(k => k[0].test(n));
           e.cola = r ? r[1]() : frase(DUDA); e.t = .5 + Math.min(1.4, e.cola.length * .018);
-          D.perfil.marcas.hablo = (D.perfil.marcas.hablo || 0) + 1; D.guardarPerfil();
+          C().marcas.hablo = (C().marcas.hablo || 0) + 1; Casa.guardar();
         } else UI.editar(e, t.pegar ? { pegar: t.pegar.replace(/\n/g, ' ') } : t);
       }
       if (e.cola && (e.t -= Math.min(.05, UI.t - (e.ut || UI.t))) <= 0) { e.lin.push(['a', e.cola]); e.cola = null; Sonido.tono(520, 0, .05, .04, 'triangle'); }

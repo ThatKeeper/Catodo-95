@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cátodo 95</title>
+  <title>Catodo-95</title>
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
-  <canvas id="vista" tabindex="0" aria-label="Monitor antiguo con el escritorio Cátodo 95"></canvas>
+  <canvas id="vista" tabindex="0" aria-label="Monitor antiguo con el escritorio Catodo-95"></canvas>
 
   <!-- Botones físicos del monitor: el dibujo lo hace escena.js, aquí solo está la zona que se pulsa -->
   <button class="fisico" id="b-filtro" aria-label="Activar o quitar el filtro CRT" title="Activar o quitar el filtro CRT"></button>
@@ -17,33 +17,38 @@
   <!-- Base -->
   <script src="js/fuente.js"></script>
   <script src="js/iconos.js"></script>
+  <script src="js/iconos_catodo.js"></script>
   <script src="js/fondos.js"></script>
+  <script src="js/fondos_hallados.js"></script>
   <script src="js/config.js"></script>
   <script src="js/sonido.js"></script>
+  <script src="js/nucleo/bus.js"></script>
   <script src="js/archivos.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/avisos.js"></script>
+  <!-- Núcleo del juego: datos y reglas sin interfaz, y lo que los une al escritorio -->
+  <script src="js/nucleo/datos.js"></script>
+  <script src="js/nucleo/campana.js"></script>
+  <script src="js/nucleo/volumen.js"></script>
+  <script src="js/nucleo/noche.js"></script>
+  <script src="js/nucleo/comandos.js"></script>
+  <script src="js/nucleo/casa.js"></script>
+  <script src="js/nucleo/juego.js"></script>
   <script src="js/sistema.js"></script>
-  <!-- Programas del escritorio -->
+  <!-- Programas del equipo -->
   <script src="js/apps/explorador.js"></script>
   <script src="js/apps/equipo.js"></script>
   <script src="js/apps/bloc.js"></script>
   <script src="js/apps/visor.js"></script>
-  <!-- Desborde: contenido, motor, perfil, presentación y ventana -->
-  <script src="js/desborde/cartas.js"></script>
-  <script src="js/desborde/programas.js"></script>
-  <script src="js/desborde/mundo.js"></script>
-  <script src="js/desborde/motor.js"></script>
-  <script src="js/desborde/perfil.js"></script>
-  <script src="js/desborde/historia.js"></script>
-  <script src="js/desborde/arte.js"></script>
-  <script src="js/desborde/musica.js"></script>
-  <script src="js/desborde/vista.js"></script>
-  <script src="js/desborde/pantallas.js"></script>
-  <script src="js/apps/carta.js"></script>
   <script src="js/apps/sucesos.js"></script>
+  <script src="js/apps/tareas.js"></script>
+  <script src="js/apps/consola.js"></script>
+  <script src="js/apps/sesion.js"></script>
+  <script src="js/apps/reproductor.js"></script>
+  <script src="js/apps/navegador.js"></script>
+  <script src="js/apps/desborde.js"></script>
   <script src="js/apps/ada.js"></script>
-  <script src="js/apps/juego.js"></script>
+  <script src="js/apps/carta.js"></script>
   <!-- Monitor -->
   <script src="js/escena.js"></script>
   <script src="js/crt.js"></script>
