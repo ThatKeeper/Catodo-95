@@ -79,6 +79,14 @@
     k.r(8, 8, 5, 4, V); k.r(7, 11, 4, 3, V); k.r(18, 17, 6, 5, V); k.r(20, 22, 3, 3, V); k.r(24, 4, 6, 8, CI); k.r(25, 5, 4, 6, TU); k.p(CI, 26, 6, 27, 7);
   });
 
+  /* --- Logotipo de Catodo-95: el punto de apagado (mismo dibujo que img/favicon.svg) --- */
+  Iconos.p.logo = L(k => {
+    k.r(2, 0, 12, 16, '#06121c'); k.r(0, 2, 16, 12, '#06121c'); k.r(1, 1, 14, 14, '#06121c');
+    k.r(2, 1, 12, 14, '#0c2434'); k.r(1, 2, 14, 12, '#0c2434');
+    k.r(2, 7, 12, 2, '#1b5a6a'); k.r(4, 7, 8, 2, '#3fb6c8'); k.r(6, 6, 4, 4, CI);
+    k.p('#ff3a4a', 5, 6); k.p('#3a6aff', 10, 9); k.r(7, 7, 2, 2, B); k.p(AB, 11, 11);
+  }, false);
+
   /* --- Recuperados del juego anterior --- */
   Iconos.g.cartaajuste = Iconos.g.juego; Iconos.p.cartaajuste = Iconos.p.juego; // el mando es de la carta de ajuste
   const logoD = (k, x, y) => { k.r(x + 1, y + 5, 14, 10, '#0c3c70'); k.r(x + 2, y + 6, 12, 8, '#1858a0'); [[3, 9, CI], [6, 7, V], [9, 3, AM], [12, 1, R]].forEach(([a, b, c]) => { k.r(x + a - 1, y + b, 3, 14 - b, c); k.r(x + a - 1, y + b, 1, 14 - b, '#ffffffa0'); }); };

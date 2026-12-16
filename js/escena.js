@@ -90,10 +90,13 @@ const Escena = (() => {
     r(p.x - 14, p.y + 6, 7, 5, '#5c5644'); r(p.x - 13, p.y + 7, 5, 3, led); r(p.x - 13, p.y + 7, 2, 1, '#ffffff');
     // marca: placa hundida
     const mx = scr.x, my = bot.power.y;
-    if (bot.filtro.x - mx > 96) {
-      r(mx, my, 84, 19, '#5c5644'); r(mx + 1, my + 1, 83, 18, '#f0ead4'); r(mx + 1, my + 1, 82, 17, '#3c4448');
-      r(mx + 6, my + 5, 3, 9, '#e04040'); r(mx + 10, my + 5, 3, 9, '#40c058'); r(mx + 14, my + 5, 3, 9, '#4880f0');
-      Fuente.texto(g, 'Cátodo', mx + 23, my + 3, '#f0ead4', { negrita: true });
+    const an = Fuente.ancho('Catodo-95', true) + 30;
+    if (bot.filtro.x - mx > an + 12) {
+      r(mx, my, an, 19, '#5c5644'); r(mx + 1, my + 1, an - 1, 18, '#f0ead4'); r(mx + 1, my + 1, an - 2, 17, '#3c4448');
+      // el punto de apagado: una línea de fósforo que se cierra en un punto
+      r(mx + 5, my + 4, 13, 11, '#06121c'); r(mx + 6, my + 9, 11, 1, '#3fb6c8'); r(mx + 9, my + 8, 5, 3, '#7cf2ff'); r(mx + 11, my + 9, 1, 1, '#ffffff');
+      r(mx + 8, my + 8, 1, 1, '#ff3a4a'); r(mx + 14, my + 10, 1, 1, '#3a6aff'); r(mx + 15, my + 12, 1, 1, '#ffb040');
+      Fuente.texto(g, 'Catodo-95', mx + 23, my + 3, '#f0ead4', { negrita: true });
     }
   }
   return { medir, dibujar, lienzo, get L() { return L; } };

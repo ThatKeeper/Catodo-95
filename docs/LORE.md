@@ -311,3 +311,37 @@ El rediseño (`docs/PROPUESTA.md`) puede usar este lore **casi intacto**; lo que
 3. ¿Quién es el jugador y cómo llega al equipo?
 4. ¿Mantengo el final actual («tu turno») como final de la campaña, o lo pensamos de nuevo?
 5. ¿Qué es la sesión 412: la manera de jugar de Ada que sigue ejecutándose (como ahora) u otra cosa?
+
+---
+
+## 10. Textos nuevos del rediseño (para revisar)
+
+Al implementar el primer bloque jugable he **reutilizado los documentos de la sección 4 como fragmentos de las cinco primeras noches** y he escrito algunos textos nuevos. Todos están en `js/nucleo/campana.js` y se pueden cambiar sin tocar las reglas. Están marcados aquí para que decidas si encajan.
+
+### 10.1 Cómo se usa el lore existente
+
+| Noche | Fragmento que se rescata | Qué cambia |
+| --- | --- | --- |
+| 1 | `lista del sábado.txt` | Nada |
+| 2 | `borrador sin enviar.txt` | Nada |
+| 3 | `notas de diseño.txt` | La palabra «errores» se pierde y hay que deducirla |
+| 4 | `temperatura.txt` | La palabra «ventilador» se pierde; está escondida en el espectro de `nota de voz 03.wav` |
+| 5 | `no borrar.txt` | Está en la carpeta oculta `D:\RESTOS`, protegida con la contraseña **ada**; la palabra «abril» se pierde |
+| Fin de la época 1 | `a quien encuentre esto.txt` | **Texto adaptado** (ver 10.3) |
+
+`licencia.txt` y `versiones.txt` ya no están en el equipo desde el principio: aparecen dentro de `D:\Archivos de programa\Desborde`. «ada» se desbloquea igual que antes: escribiendo A-D-A con las cartas de Desborde, pero solo después de rescatar `no borrar.txt`.
+
+### 10.2 Textos nuevos
+
+- **Léeme.txt**: el equipo es «de segunda mano» y el vendedor avisó de que «a veces se enciende solo de madrugada». *(Esto responde provisionalmente a cómo llega el jugador al equipo.)*
+- **Relleno del disco D:**: `pendiente.txt` (cambiar ventilador, llamar a Marcos), `presupuesto cocina.txt`, `teléfonos.txt`, `carta del banco.txt`, `lentejas.txt` («chorizo SOLO en mi plato»), `desborde.cfg` (`jugadores=2`, `ultimo=ada`), `cosas que me gustan.txt` de Ada («ganar a papá»), `deberes.txt`, `cuento.txt` (un ordenador que pensaba demasiado), `NO TOCAR.txt`, `setup.log` (instalación del 14/06/2002) y `copia.log` (copia iniciada el 11/04/2007 a las 02:11 e «interrumpida por el usuario. Usuario: (ninguno)»).
+- **Pistas**: `conversación.txt` de Ada («entonces los malos son los errores»).
+- **Páginas guardadas**: el portal Cátodo Net; un **hilo de foro** en el que «e_» pregunta en abril de 2007 por qué su equipo se enciende solo a las 02:11 y acaba diciendo «Ahora ya no quiero apagarlo»; y la **página personal de E.** sobre Desborde («Visitas: 000412»).
+- **Notas de ada.exe** en la noche 5: «no me busques en el administrador de tareas. no me vas a poder cerrar.», «lo que buscas está en una carpeta oculta. en la raíz de D:», «la carpeta se abre con algo que se lee igual al revés. tres letras.», «yo también buscaba cosas aquí por las noches.»
+- **Grabaciones de Desborde** (`sesion_397.dsb`, `sesion_398.dsb`): las manos que jugó Ada, con palíndromos y palabras (BEBE, DOS).
+- **Noches libres** (después de la campaña): `mudanza.txt` («El equipo NO va en ninguna caja»), `programar el vídeo.txt`, `garantía del ventilador.txt` («no es el ventilador») y `puzle de 1000.txt` («papá dice que se las ha comido el perro pero no tenemos perro»).
+- **Respuestas de ada** adaptadas a las noches: «ya juegas conmigo. cada noche, a las 02:11.», consejos sobre firmas y el disquete, y «la sesión 412 es lo que queda abierto cuando nadie cierra».
+
+### 10.3 Cambio en un texto original
+
+`a quien encuentre esto.txt` empezaba con «Si has llegado aquí es que has terminado una partida entera». Ahora dice: «Si has llegado aquí es que has sacado lo que yo no me atreví a borrar. Gracias.» y «Solo que lo dejes encenderse de vez en cuando. Cuando nadie lo mira, los registros se van quedando en blanco.» El resto es igual.
