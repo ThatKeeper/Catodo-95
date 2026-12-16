@@ -365,3 +365,17 @@ Usa el lore que en la versión anterior se conseguía jugando a Desborde y ahora
 - **El Administrador de tareas** describe cada anomalía con el nombre que le dieron E. y Ada (el que repite, el que se come las cartas, el que no deja ver, el que mira la hora, el que no puse yo) en cuanto se rescatan las `notas de diseño.txt`. Antes solo pone «Descripción no disponible».
 - **Respuestas nuevas de ada** sobre Marcos («marcos cumplió: no lo apagó y no hizo preguntas. tú tampoco, hasta ahora.») y sobre la foto («esa tarde perdí. fue la única.»).
 - **Las noches libres** empiezan después de la noche 10.
+
+---
+
+## 12. La nota de Marcos (tutorial de la primera noche)
+
+La primera noche se aprende con una **nota adhesiva de Marcos**, el amigo de E. que vendió el equipo al jugador. Lo tuvo años sin apagarlo, así que conoce el ritual de las 02:11, pero nunca supo qué buscaba el equipo («Cada noche buscará otra cosa. Yo nunca supe qué. A lo mejor tú sí.»).
+
+- La nota avanza sola en 9 pasos según lo que hace el jugador: empezar la noche, abrir D:, encontrar el fragmento, abrirlo, encontrar el .CHK con la firma correcta, cortarlo, pegarlo, reparar, enviarlo al disquete y apagar.
+- Avisa una vez si el jugador coge una copia con la firma falsa, si entra en una carpeta dañada o si se queda sin memoria.
+- Si el fragmento se pierde, explica que mañana se volverá a buscar.
+- El día siguiente deja una nota de despedida firmada «M.».
+- Se puede quitar con «No necesito ayuda» y volver a abrir desde Sesión nocturna (botón «Nota»).
+
+El texto está en `js/apps/guia.js`.

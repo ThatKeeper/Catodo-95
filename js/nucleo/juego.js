@@ -100,7 +100,7 @@ const Juego = (() => {
       Casa.suceso('aviso', 'Sesión 412', 'La sesión se ha abierto sola a las ' + Noche.hora(N) + '.', Noche.hora(N));
       Avisos.poner({ titulo: 'Sesión 412', texto: `${cap.aviso} Firma: ${N.firma}.`, icono: 'sesion', fn: () => Sis.abrir('sesion') });
       N.cond.forEach(c => Avisos.poner({ titulo: Datos.CONDICIONES[c].nombre, texto: Datos.CONDICIONES[c].texto, icono: 'aviso' }));
-      if (Casa.capitulo === 0 && !Casa.datos.noches) Avisos.poner({ titulo: 'Cómo se juega', texto: 'Cada acción gasta minutos. Busca el archivo en D:, junta sus sectores (.CHK con la misma firma) en su carpeta, repáralo y cópialo al disquete A: antes de las 06:00.', icono: 'info', fn: () => Sis.abrir('sesion') });
+      if (Casa.capitulo === 0 && !Casa.datos.noches && !Guia.activa) Avisos.poner({ titulo: 'Cómo se juega', texto: 'Cada acción gasta minutos. Busca el archivo en D:, junta sus sectores (.CHK con la misma firma) en su carpeta, repáralo y cópialo al disquete A: antes de las 06:00.', icono: 'info', fn: () => Sis.abrir('sesion') });
     });
   }
   // Al cargar la página: si había una noche a medias, se vuelve a ella tal cual

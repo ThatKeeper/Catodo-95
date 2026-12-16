@@ -1,0 +1,92 @@
+/* La nota de Marcos: el tutorial de la primera noche.
+   Marcos, el amigo de E. que te vendió el equipo, lo tuvo años sin apagarlo y sabe lo que pasa a las 02:11.
+   Dejó una nota pegada en la pantalla. Cada paso tiene una condición: la nota enseña el primero que
+   todavía no se ha cumplido, así que no importa en qué orden hagas las cosas. Se puede quitar.
+   Estado: Casa.datos.marcas.tutorial = undefined (activo) | 'fin' (falta la nota de despedida) | 'hecho' | 'saltado' */
+const Guia = (() => {
+  const M = () => Casa.datos.marcas;
+  const activa = () => !['hecho', 'saltado'].includes(M().tutorial) && (Casa.capitulo === 0 || M().tutorial === 'fin');
+  const N = () => Juego.noche;
+  const frg = () => N() && Archivos.ver(N().frg);
+  const sector = () => frg()?.sectores.find(s => s.tipo === 'chk' && !s.ok);
+  const enD = id => Archivos.volumenDe(id) === 'd';
+  const chkBueno = () => { const s = sector(); return s && Archivos.todos().find(n => n.tipo === 'chk' && n.firma === s.firma); };
+  const enDisquete = () => Archivos.todos().some(n => n.tipo === 'fragmento' && n.cap === N()?.cap && !n.falso && Noche.completo(n) && Archivos.volumenDe(n.id) === 'a');
+
+  /* Los pasos, en orden. hecho(): ya está; texto(): lo que dice la nota mientras no esté hecho */
+  const PASOS = [
+    { hecho: () => !!N(), texto: () => 'Si estás leyendo esto, ya te lo has quedado.\n\nEsta noche, a las 02:11, se encenderá solo. No lo apagues. Yo me quedaba despierto a mirar.\n\nAbre Sesión nocturna (la luna del escritorio) y pulsa Esperar a las 02:11.' },
+    { hecho: () => N().tut.d || Sis.ventanas.some(v => v.app === 'explorador' && enD(v.e.dir)), texto: () => `Ya está despierto. Cada noche busca un archivo. El de hoy se llama ${Volumen.nombreFrg(Noche.espec(N()))}.\n\nEstá en el disco D:, que solo existe de noche. Abre Sesión nocturna y pulsa Abrir D:.` },
+    { hecho: () => Archivos.ver(frg()?.padre)?.visto, texto: () => 'Mira el reloj de abajo a la derecha: cada carpeta que abres son un par de minutos. A las 06:00 se acaba.\n\nLas cosas de E. están en Documents and Settings, en la carpeta e. Prueba en Mis documentos o en Escritorio.' },
+    { hecho: () => N().tut.leido, texto: () => `Ahí está: ${frg().nombre}. Ábrelo con doble clic y verás lo que le pasa.` },
+    { hecho: () => { const c = chkBueno(), p = Apps.explorador.port; return !sector() || (c && (c.padre === frg().padre || (p && p.id === c.id))); },
+      texto: () => `¿Ves la línea roja? Le falta un trozo. Los trozos son archivos FILE000x.CHK, y el que necesitas tiene la firma ${sector().firma}.\n\nSuelen acabar en FOUND.000. Cuando lo encuentres: clic derecho, Propiedades, y comprueba la firma. Luego clic derecho, Cortar.` },
+    { hecho: () => !sector() || chkBueno()?.padre === frg().padre, texto: () => `Bien, ese es. Ahora vuelve a la carpeta donde estaba ${frg().nombre}, haz clic derecho en un hueco vacío y elige Pegar.` },
+    { hecho: () => !sector(), texto: () => `Ya están juntos. Clic derecho sobre ${frg().nombre} y Reparar. Tarda un rato.` },
+    { hecho: enDisquete, texto: () => 'Arreglado. Pero si se queda en D:, al amanecer desaparece con todo lo demás.\n\nClic derecho sobre él y Enviar al disquete (A:). El disquete es lo único que se queda.' },
+    { hecho: () => !N(), texto: () => 'Ya lo tienes. Si por el camino has visto un setup_tareas.exe, mételo también en el disquete: es un programa que te vendrá bien.\n\nCuando quieras: Inicio, Apagar el equipo. O espera a las 06:00.' },
+  ];
+  // Avisos sueltos cuando algo sale mal; se dicen una vez
+  const AVISOS = [
+    { id: 'eco', si: () => { const p = Apps.explorador.port, n = p && Archivos.ver(p.id); return n?.eco; }, texto: 'Cuidado: eso que has cogido es una copia. Mira la firma en Propiedades: no coincide. Las hace svch0st.exe.' },
+    { id: 'rojo', si: () => Sis.ventanas.some(v => v.app === 'explorador' && Archivos.ver(v.e.dir)?.corrupta), texto: 'Las carpetas en rojo están estropeadas: lo que hay dentro se va borrando poco a poco. No dejes ahí nada que quieras.' },
+    { id: 'ram', si: () => { const r = Juego.recursos(); return r && r.ram >= r.ramMax - 2; }, texto: 'Te queda poca memoria (la barra MB de abajo). Cierra las ventanas que no uses.' },
+  ];
+  let ultimo = null, aviso = null;
+  function texto() {
+    if (!activa()) return null;
+    if (M().tutorial === 'fin') return { t: 'Lo has hecho mejor que yo la primera vez.\n\nLo que salvas aparece en Mis documentos, y los programas que metas en el disquete se instalan solos.\n\nCada noche buscará otra cosa. Yo nunca supe qué. A lo mejor tú sí.\n\nM.', fin: true };
+    if (N() && !frg()) return { t: 'Se ha perdido. A veces pasa: algo se lo come o se estropea del todo.\n\nApaga el equipo (Inicio, Apagar el equipo). Mañana lo volverá a buscar.' };
+    const i = PASOS.findIndex(p => !p.hecho());
+    return i < 0 ? null : { t: PASOS[i].texto(), paso: i };
+  }
+  return {
+    get aviso() { return aviso; }, get activa() { return activa(); },
+    texto,
+    // Cada cuadro: anota lo que ha pasado, abre la nota si cambia de paso y detecta los avisos
+    actualizar() {
+      if (Sis.estado !== 'escritorio') return;
+      // la primera noche ha salido bien: falta la nota de despedida
+      if (!N() && Casa.capitulo > 0 && M().tutorial === undefined) { M().tutorial = 'fin'; Casa.guardar(); }
+      if (!activa()) return;
+      const n = N();
+      if (n) {
+        n.tut ||= {};
+        if (Sis.ventanas.some(v => v.app === 'explorador' && enD(v.e.dir))) n.tut.d = 1;
+        if (Sis.ventanas.some(v => v.app === 'bloc' && v.e.id === n.frg)) n.tut.leido = 1;
+        for (const a of AVISOS) if (!n.tut['a_' + a.id] && a.si()) { n.tut['a_' + a.id] = 1; aviso = a.texto; this.mostrar(true); }
+      }
+      const t = texto(), clave = t && (t.fin ? 'fin' : t.paso);
+      if (clave !== ultimo) { ultimo = clave; aviso = null; if (t) this.mostrar(true); }
+    },
+    mostrar(sonar) {
+      const v = Sis.abrir('guia', undefined, true);
+      if (v && sonar) { v.e.brillo = 1; Sonido.tono(1320, 0, .06, .05, 'triangle'); Sonido.tono(1760, .07, .1, .05, 'triangle'); }
+    },
+    terminar(como) { M().tutorial = como; Casa.guardar(); const v = Sis.ventanas.find(v => v.app === 'guia'); if (v) Sis.cerrar(v); },
+  };
+})();
+
+// La ventana: una nota adhesiva amarilla, abajo a la izquierda. No ocupa memoria ni cuesta tiempo
+Apps.guia = {
+  titulo: 'nota de Marcos', icono: 'texto', w: 214, h: 150, unica: true,
+  crear: () => ({ brillo: 0 }),
+  dibujar(v, x, y, w, h) {
+    const t = Guia.texto();
+    if (!t) { Sis.cerrar(v, true); return; }
+    const texto = Guia.aviso ? Guia.aviso + '\n\n' + t.t : t.t, l = Fuente.lineas(texto, w - 20);
+    // la ventana crece con el texto y se queda pegada abajo a la izquierda si no la has movido
+    const alto = Math.min(Sis.VH - UI.T.barra - 10, l.length * 12 + 64);
+    if (v.h !== alto) { if (!v.movida) v.y = Sis.VH - UI.T.barra - alto - 4; v.h = alto; }
+    if (!v.colocada) { v.colocada = true; v.x = 84; v.y = Sis.VH - UI.T.barra - alto - 4; }
+    if (UI.abajo && UI.activo === v.id + 'mover') v.movida = true;
+    UI.rect(x, y, w, h, '#fff6a8');
+    for (let i = y + 22; i < y + h - 30; i += 12) UI.rect(x + 4, i + 11, w - 8, 1, '#ece08c');
+    UI.rect(x, y, w, 3, '#f0e070');
+    if (v.e.brillo > 0) { UI.marco(x, y, w, h, `rgba(255,150,40,${v.e.brillo})`); UI.marco(x + 1, y + 1, w - 2, h - 2, `rgba(255,150,40,${v.e.brillo})`); v.e.brillo = Math.max(0, v.e.brillo - .02); }
+    l.forEach((r, i) => UI.texto(r.s, x + 10, y + 8 + i * 12, Guia.aviso && i < Fuente.lineas(Guia.aviso, w - 20).length ? '#b03010' : '#203060'));
+    if (t.paso !== undefined) UI.texto(`paso ${t.paso + 1} de 9`, x + 10, y + h - 21, '#a09040');
+    if (t.fin) { if (UI.boton(v.id + 'ok', x + w - 90, y + h - 26, 82, 21, 'Entendido')) Guia.terminar('hecho'); }
+    else if (UI.boton(v.id + 'no', x + w - 118, y + h - 26, 110, 21, 'No necesito ayuda', { ayuda: 'Quita la nota. No volverá a salir.' })) Sis.mensaje('nota de Marcos', '¿Quitar la nota? No volverá a salir.', 'info', [['Quitar', () => Guia.terminar('saltado')], ['Cancelar']]);
+  },
+};

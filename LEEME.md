@@ -24,6 +24,7 @@ Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para emp
 | `js/nucleo/casa.js` | Progresión permanente y guardado con firma y copia |
 | `js/nucleo/juego.js` | Une las reglas con el escritorio: empezar, guardar, reanudar y el amanecer |
 | `js/nucleo/bus.js` | Sucesos entre módulos |
+| `js/apps/guia.js` | La nota de Marcos: tutorial guiado de la primera noche |
 | `js/apps/*.js` | Programas: Explorador, Bloc, Administrador de tareas, CATODO.COM, Sesión nocturna, Reproductor, Cátodo Net, Desborde, ada... |
 | `js/sistema.js` | Escritorio, ventanas, barra de tareas, menús, arranque, pantalla azul |
 | `js/archivos.js` | Disco virtual con volúmenes montables (se guarda en el navegador) |

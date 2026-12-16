@@ -40,6 +40,7 @@ Apps.sesion = {
     UI.parrafo(`Disquete: ${libre} KB libres de ${Archivos.ver('a').capacidad}.`, x, fy, w, '#404850');
     if (UI.boton(v.id + 'apa', x + w - 128, y + h - 22, 128, 21, 'Apagar el equipo', { icono: 'apagar', ayuda: 'Termina la noche ahora. Se conserva lo que haya en el disquete.' })) Juego.apagar();
     if (UI.boton(v.id + 'exp', x, y + h - 22, 100, 21, 'Abrir D:', { icono: 'discod' })) Sis.abrir('explorador', 'd');
+    if (Guia.activa && UI.boton(v.id + 'gui', x + 106, y + h - 22, 70, 21, 'Nota', { icono: 'texto', ayuda: 'Vuelve a enseñar la nota de Marcos.' })) Guia.mostrar();
     if (UI.ayuda) UI.texto(Fuente.recortar(UI.ayuda, w), x, y + h - 36, '#606060');
   },
   resumen(v, x, y, w, h) {

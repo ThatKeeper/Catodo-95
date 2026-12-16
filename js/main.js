@@ -97,7 +97,7 @@ function bucle(ahora) {
   const dt = Math.min(.1, Math.max(0, (ahora - antes) / 1000));
   antes = ahora;
   Monitor.paso(dt);
-  try { Sis.cuadro(dt); } catch (err) { console.error(err); } // un error no debe parar el bucle
+  try { Sis.cuadro(dt); Guia.actualizar(); } catch (err) { console.error(err); } // un error no debe parar el bucle
   const clave = [Config.filtro, Monitor.encendido, Monitor.boton].join();
   if (clave !== escenaClave) { escenaClave = clave; Escena.dibujar({ filtro: Config.filtro, encendido: Monitor.encendido, boton: Monitor.boton }); CRT.escenaNueva(); }
   CRT.cuadro(Sis.lienzo, L, ahora / 1000, dt, Monitor.power, Monitor.degauss);
