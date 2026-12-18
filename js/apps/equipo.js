@@ -1,6 +1,6 @@
 /* Este equipo: todos los ajustes. Los cambios se aplican al momento. */
 Apps.equipo = {
-  titulo: 'Este equipo', icono: 'equipo', w: 372, h: 308, unica: true,
+  titulo: 'Este equipo', icono: 'equipo', w: 372, h: 344, unica: true,
   crear: () => ({ tab: 'crt' }),
   dibujar(v, x, y, w, h) {
     UI.ayuda = '';
@@ -51,6 +51,12 @@ Apps.equipo = {
     [[512, '512 × 384, píxeles grandes'], [640, '640 × 480, más espacio']].forEach(([r, s], i) => {
       if (UI.opcion(id + r, x + 12 + i * 164, y + 202, s, C.resolucion === r)) { C.resolucion = r; C.guardar(); setTimeout(() => Sis.resolucion(r)); }
     });
+    // como un campo de visión: cuánto te alejas del monitor para ver el cuarto
+    UI.grupo(x, y + 234, w, 46, 'Distancia a la pantalla');
+    UI.texto('Cerca', x + 12, Fuente.centroY(y + 254, 13));
+    const d = UI.deslizador(id + 'dist', x + 48, y + 254, w - 98, C.distancia, 'Aléjate del monitor para ver más del cuarto. Útil en pantallas pequeñas.');
+    if (d !== C.distancia) { C.distancia = d; C.guardar(); }
+    UI.texto('Lejos', x + w - 12 - Fuente.ancho('Lejos'), Fuente.centroY(y + 254, 13));
   },
 
   sonido(v, x, y, w, h) {

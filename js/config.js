@@ -36,7 +36,7 @@ const Config = (() => {
   const base = () => ({
     filtro: true, preset: 'equilibrado', crt: { ...PRESETS_CRT.equilibrado[1] },
     tema: 'vista', fondo: 'colinas', resolucion: 512,
-    volumen: 50, sonidos: true, zumbido: false, verOcultos: false,
+    volumen: 50, sonidos: true, zumbido: false, verOcultos: false, distancia: 0,
   });
   const leido = Almacen.leer('config', {}), b = base();
   const d = { ...b, ...leido, crt: { ...b.crt, ...(leido.crt || {}) } };

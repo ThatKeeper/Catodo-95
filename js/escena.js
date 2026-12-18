@@ -16,7 +16,9 @@ const Escena = (() => {
   // Medidas en "píxeles de escena"; P = píxeles CSS que ocupa cada uno
   function medir() {
     const W = innerWidth, H = innerHeight;
-    const ancho = Math.min(W * .98 / 1.13, H * .985 / .97), P = Math.max(1, Math.round(ancho / 512));
+    // distancia a la pantalla (Este equipo > Pantalla): de lejos el monitor ocupa menos y se ve más cuarto
+    const lejos = 1 - (Config.distancia || 0) / 100 * .5;
+    const ancho = Math.min(W * .98 / 1.13, H * .985 / .97) * lejos, P = Math.max(1, Math.round(ancho / 512));
     const s = Math.floor(ancho / P / 2) * 2, sh = Math.round(s * .75 / 2) * 2;
     const lado = Math.round(s * .062), arriba = Math.round(s * .058), abajo = Math.max(34, Math.round(s * .105)), pie = Math.round(s * .035);
     const w = Math.ceil(W / P), h = Math.ceil(H / P), ow = s + lado * 2, oh = sh + arriba + abajo;
@@ -37,8 +39,9 @@ const Escena = (() => {
     const cx = der + Math.round(hueco / 2);
     L.bomb = hueco >= 120 ? { x: der + 16, y: wy + 26 } : hueco >= 56 ? { x: cx, y: wy + 6 } : null;
     L.reloj = hueco >= 120 ? { x: der + Math.round(hueco * .64), y: wy + 16 } : null;
+    // la nota siempre en la pared; si no cabe, asoma por detrás del monitor
     L.nota = hueco >= 78 ? { x: cx - 30 + (hueco >= 120 ? 8 : 0), y: wy + (hueco >= 120 ? 48 : 40), w: 60, h: 64, pared: true }
-      : { x: ox + ow - 46, y: oy - 4, w: 26, h: 22 };
+      : { x: Math.max(der - 34, der + hueco - 66), y: wy + 40, w: 60, h: 64, pared: true };
     L.cal = hueco >= 96 && L.nota.pared && L.nota.y + 64 + 64 < L.mesa - 66 ? { x: cx - 22 + (hueco >= 120 ? 8 : 0), y: L.nota.y + 78, w: 44, h: 52 } : null;
     return L;
   }
@@ -203,12 +206,7 @@ const Escena = (() => {
     objeto('reloj', c.x - R - 1, c.y - R - 1, R * 2 + 3, R * 2 + 3);
   }
   function nota() {
-    const n = L.nota, { x, y, w, h } = n;
-    if (!n.pared) { // no cabe en la pared: va pegada al marco del monitor
-      r(x + 1, y + 1, w, h, '#00000040'); r(x, y, w, h, '#efdc6c'); r(x, y, w, 4, '#d8c454');
-      Fuente.texto(g, '?', x + (w >> 1) - 2, y + 7, '#5c4c20'); r(x + 4, y + h - 5, w - 8, 1, '#c8b450');
-      objeto('nota', x, y, w, h); return;
-    }
+    const { x, y, w, h } = L.nota;
     const ang = (j) => Math.round(Math.sin(j * .07) * 1);
     r(x + 2, y + 3, w, h, '#00000038');
     for (let j = 0; j < h; j++) r(x + ang(j), y + j, w, 1, j < 3 ? '#e4d060' : '#f2e078');
@@ -222,7 +220,8 @@ const Escena = (() => {
       for (let i = 0; i < lw; i++) r(x + 6 + i, ly + Math.round(Math.sin(i * .9 + k) * .6), 1, 1, hash(i + k * 40) > .25 ? '#4c4030' : '#f2e078');
     }
     Fuente.texto(g, 'M.', x + w - 16, y + h - 11, '#4c4030');
-    objeto('nota', x - 1, y - 2, w + 3, h + 4);
+    const x0 = Math.max(x - 1, L.der); // lo que tapa el monitor no se toca
+    objeto('nota', x0, y - 2, x + w + 2 - x0, h + 4);
   }
   function calendario() {
     const c = L.cal; if (!c) return;
@@ -301,7 +300,7 @@ const Escena = (() => {
     for (let y = mesa + 3, i = 0; y < h; y += 3 + (i % 3), i++) for (let x = (i * 53) % 90 - 90; x < w; x += 90 + (i % 4) * 17) r(x, y, 46 + (i * 31) % 40, 1, i % 2 ? '#7c4e2e' : '#9c6a42');
     ventana(A, t, est.encendido);
     reloj(A, t); calendario();
-    if (L.nota.pared) nota();
+    nota();
     // objetos, solo si caben a los lados
     const hueco = out.x, piso = Math.min(h - 5, out.y + out.h + pie - 4);
     if (hueco > 62) planta(Math.round(hueco * .5) - (hueco > 130 ? 24 : 0), piso - 4, A);
@@ -341,7 +340,6 @@ const Escena = (() => {
       r(mx + 8, my + 8, 1, 1, '#ff3a4a'); r(mx + 14, my + 10, 1, 1, '#3a6aff'); r(mx + 15, my + 12, 1, 1, '#ffb040');
       Fuente.texto(g, 'Catodo-95', mx + 23, my + 3, '#f0ead4', { negrita: true });
     }
-    if (!L.nota.pared) nota();
     aplicarLuces();
   }
 

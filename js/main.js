@@ -96,13 +96,14 @@ for (const k in fisicos) {
 addEventListener('pointerup', () => { Monitor.boton = null; });
 
 /* --- Bucle --- */
-let antes = performance.now();
+let antes = performance.now(), distancia = Config.distancia;
 function bucle(ahora) {
   const dt = Math.min(.1, Math.max(0, (ahora - antes) / 1000));
   antes = ahora;
   Monitor.paso(dt);
   try { Ambiente.paso(dt); } catch (err) { console.error(err); }
   try { Sis.cuadro(dt); Guia.actualizar(); Cuarto.sobrePantalla(Sis.lienzo.getContext('2d'), Sis.VW, Sis.VH); } catch (err) { console.error(err); } // un error no debe parar el bucle
+  if (Config.distancia !== distancia) { distancia = Config.distancia; medir(); }
   const t = ahora / 1000, clave = [Config.filtro, Monitor.encendido, Monitor.boton, Ambiente.clave(), Escena.claveAnim(Ambiente.e, t)].join();
   if (clave !== escenaClave) { escenaClave = clave; Escena.dibujar({ filtro: Config.filtro, encendido: Monitor.encendido, boton: Monitor.boton, A: Ambiente.e, t }); CRT.escenaNueva(); }
   Cuarto.cuadro(dt, L);

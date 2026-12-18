@@ -69,6 +69,7 @@ node tools/generar-iconos.js
 - Explorador: `Enter` abre, `F2` cambia el nombre, `Supr` borra, `Retroceso` sube un nivel.
 - Consola: flechas arriba y abajo para el historial.
 - Doble clic en la barra de título: maximizar.
+- En *Este equipo > Pantalla*, *Distancia a la pantalla* aleja el monitor para ver más del cuarto (útil en pantallas pequeñas).
 - Con la nota de Marcos en la mano: `Enter` o clic le da la vuelta, `Esc` la deja.
 
 Nada de esto toca archivos, procesos ni ajustes reales del ordenador: todo vive en el disco virtual y se guarda en el `localStorage` del navegador.
