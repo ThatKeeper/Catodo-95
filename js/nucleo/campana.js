@@ -18,9 +18,12 @@ const Campana = {
   ESPECIALES: {
     restos: ['RESTOS', null, { oculto: true, clave: 'ada' }],
     sesion412: ['412', null, { oculto: true, clave: 'desborde' }],
+    // la última cinta de E.: aparece desde el capítulo 8 (ver Casa.paraNoche)
+    cintas: ['CINTAS', null, { oculto: true, clave: 'faro' }],
   },
 
-  /* --- Relleno: lo que hace que el disco parezca de alguien. [nombre, tipo, tam, dato] --- */
+  /* --- Relleno: lo que hace que el disco parezca de alguien. [nombre, tipo, tam, dato, opciones]
+     opciones (si las hay, el archivo está siempre): { desde: capítulo a partir del que aparece, video: cinta de js/cintas.js } --- */
   RELLENO: {
     sistema: [['kernel32.dll', 'sistema', 420], ['user.exe', 'sistema', 76], ['gdi.exe', 'sistema', 140], ['vmm32.vxd', 'sistema', 600], ['himem.sys', 'sistema', 33],
       ['sound.drv', 'sistema', 18], ['mouse.drv', 'sistema', 10], ['comm.drv', 'sistema', 9], ['system.ini', 'sistema', 2], ['win.ini', 'sistema', 4]],
@@ -29,7 +32,8 @@ const Campana = {
     fuentes: [['arial.ttf', 'sistema', 60], ['cour.ttf', 'sistema', 50], ['marlett.ttf', 'sistema', 26]],
     e_escritorio: [['pendiente.txt', 'texto', 1, 'cambiar ventilador\nllamar a Marcos\nimpresora: comprar cartucho negro (el de color aguanta)']],
     e_docs: [['presupuesto cocina.txt', 'texto', 3, 'Presupuesto cocina\n\nencimera: 340\ngrifo: 62\nmano de obra: lo hago yo\n\nTOTAL: lo de siempre, más de lo previsto'],
-      ['teléfonos.txt', 'texto', 1, 'Marcos  (trabajo) 2 veces y luego cuelga\nfontanero  el de la furgoneta blanca\ncolegio  secretaría, de 9 a 13'],
+      ['teléfonos.txt', 'texto', 1, 'Marcos  (trabajo) 2 veces y luego cuelga\nfontanero  el de la furgoneta blanca\ncolegio  412 903, secretaría, de 9 a 13\nla hora  093'],
+      ['morse.txt', 'texto', 1, 'Morse (de cuando era radioaficionado, antes de todo)\n\nA .-     B -...   C -.-.   D -..    E .\nF ..-.   G --.    H ....   I ..     J .---\nK -.-    L .-..   M --     N -.     O ---\nP .--.   Q --.-   R .-.    S ...    T -\nU ..-    V ...-   W .--    X -..-   Y -.--\nZ --..\n\n1 .----  2 ..---  3 ...--  4 ....-  5 .....\n6 -....  7 --...  8 ---..  9 ----.  0 -----\n\nPunto: un destello corto. Raya: uno largo.\nEntre letras, una pausa. Entre palabras, una más larga.\n\nSi algún día no puedo hablar, así.', { desde: 4 }],
       ['recetas', 'carpeta'], ['carta del banco.txt', 'texto', 2, 'Estimado cliente:\n\nLe informamos de que su tarjeta caduca el próximo mes. La nueva se enviará a su domicilio.\n\nAtentamente,\nel banco']],
     e_datos: [['desborde.cfg', 'texto', 1, 'velocidad=2\nsonido=1\njugadores=2\nultimo=ada'], ['pinball.dat', 'temporal', 14]],
     e_imgs: [['vacaciones 2005.bmp', 'imagen', 230, 'costa'], ['jardín.bmp', 'imagen', 230, 'colinas']],
@@ -42,11 +46,14 @@ const Campana = {
       ['versiones.txt', 'texto', 1, 'Cambios\n\n0.3  Las cartas ya no se caen de la mesa.\n0.5  Nuevo: calor. Idea de A.\n0.6  Sonidos. Los ha elegido A. todos.\n0.8  Modo para dos jugadores.\n0.9  Quitado el modo para dos jugadores. Nadie lo usa.\n1.0  Quitado otra vez el modo para dos jugadores.\n1.0  Quitado otra vez el modo para dos jugadores.']],
     partidas: [['sesion_397.dsb', 'grabacion', 6, '397'], ['sesion_398.dsb', 'grabacion', 6, '398']],
     catodonet: [['catodonet.exe', 'sistema', 900]],
-    cache: [['index[1].htm', 'web', 12, 'portal'], ['foro[1].htm', 'web', 18, 'foro'], ['desborde[1].htm', 'web', 9, 'pagina_e']],
+    cache: [['index[1].htm', 'web', 12, 'portal'], ['foro[1].htm', 'web', 18, 'foro'], ['desborde[1].htm', 'web', 9, 'pagina_e'], ['camara3[1].htm', 'web', 22, 'camara', { desde: 5 }]],
     accesorios: [['calc.exe', 'sistema', 60], ['tono de inicio.wav', 'audio', 120, { semilla: 3 }], ['grabadora.exe', 'sistema', 80]],
-    c2005: [['copia_documentos.zip', 'temporal', 300]],
-    c2006: [['copia_documentos.zip', 'temporal', 340]],
-    c2007: [['copia_incompleta.zip', 'temporal', 120], ['copia.log', 'texto', 1, 'Copia de seguridad\n11/04/2007 02:11 iniciada\n11/04/2007 08:13 interrumpida por el usuario\n\nUsuario: (ninguno)']],
+    // las cintas de E., pasadas al ordenador en 2007 (js/cintas.js)
+    c2005: [['copia_documentos.zip', 'temporal', 300], ['cinta 01 - cumpleaños.avi', 'video', 420, '', { desde: 1, video: 'c1' }]],
+    c2006: [['copia_documentos.zip', 'temporal', 340], ['cinta 02 - el juego.avi', 'video', 510, '', { desde: 3, video: 'c2' }]],
+    restos: [['cinta 04 - sin etiqueta.avi', 'video', 380, '', { desde: 7, video: 'c4' }]],
+    cintas: [['cinta 05 - la última.avi', 'video', 620, '', { desde: 8, video: 'c5' }]],
+    c2007: [['cinta 03 - 11 abril.avi', 'video', 560, '', { desde: 5, video: 'c3' }], ['copia_incompleta.zip', 'temporal', 120], ['copia.log', 'texto', 1, 'Copia de seguridad\n11/04/2007 02:11 iniciada\n11/04/2007 08:13 interrumpida por el usuario\n\nUsuario: (ninguno)']],
     found: [],
   },
   // Recetas dentro de Mis documentos de e
@@ -55,8 +62,11 @@ const Campana = {
   /* --- Páginas guardadas en la caché del navegador --- */
   PAGINAS: {
     portal: { titulo: 'Cátodo Net · Inicio', url: 'http://www.catodonet.es/', texto: 'Bienvenido a Cátodo Net\n\nNoticias\n· Llega la banda ancha a tu barrio. Pregunta por ella.\n· Cinco trucos para que tu equipo arranque más deprisa.\n· El tiempo: lluvias por la tarde.\n\nTu correo: no tienes mensajes nuevos.' },
-    foro: { titulo: 'Foro Informática Fácil · Equipo que se enciende solo', url: 'http://foro.informaticafacil.es/hilo=4471', texto: 'Tema: equipo que se enciende solo de madrugada\n\ne_  escribió (abril de 2007):\nHola. Mi equipo se enciende solo todas las noches a las 02:11. No hay nada programado. He cambiado el ventilador y sigue igual. ¿Alguien sabe qué puede ser?\n\ntecnico_77  escribió:\nMira en el programador de tareas. Y desconecta el módem.\n\ne_  escribió:\nEl programador está vacío. El módem no está conectado. Ahora ya no quiero apagarlo.\n\ntecnico_77  escribió:\n¿Cómo que no quieres?\n\n(No hay más respuestas.)' },
-    pagina_e: { titulo: 'Desborde · un juego casero', url: 'http://usuarios.catodonet.es/e/desborde.htm', texto: 'DESBORDE\nun juego de cartas para dos\n\nLo hice para jugar con mi hija. Coloca cartas con números, junta las que se parecen y haz que el contador no quepa en su casilla.\n\nDescargar versión 1.0 (380 KB)\n\nEsta página no se actualiza desde 2007.\nVisitas: 000412' },
+    foro: { titulo: 'Foro Informática Fácil · Equipo que se enciende solo', url: 'http://foro.informaticafacil.es/hilo=4471', texto: () => 'Tema: equipo que se enciende solo de madrugada\n\ne_  escribió (abril de 2007):\nHola. Mi equipo se enciende solo todas las noches a las 02:11. No hay nada programado. He cambiado el ventilador y sigue igual. ¿Alguien sabe qué puede ser?\n\ntecnico_77  escribió:\nMira en el programador de tareas. Y desconecta el módem.\n\ne_  escribió:\nEl programador está vacío. El módem no está conectado. Ahora ya no quiero apagarlo.\n\ntecnico_77  escribió:\n¿Cómo que no quieres?\n\n(No hay más respuestas.)' + (typeof Casa !== 'undefined' && Casa.capitulo >= 3 ? '\n\n[Página guardada el 30/06/2007. Este foro sigue en línea: hay respuestas más nuevas.]' : '') },
+    // el contador sube con cada noche jugada; abajo, el libro de visitas (js/apps/navegador.js)
+    pagina_e: { titulo: 'Desborde · un juego casero', url: 'http://usuarios.catodonet.es/e/desborde.htm', libro: true, texto: () => 'DESBORDE\nun juego de cartas para dos\n\nLo hice para jugar con mi hija. Coloca cartas con números, junta las que se parecen y haz que el contador no quepa en su casilla.\n\nDescargar versión 1.0 (380 KB)\n\nEsta página no se actualiza desde 2007.\nVisitas: ' + String(412 + (typeof Casa !== 'undefined' ? Casa.datos.noches : 0)).padStart(6, '0') + '' },
+    // la cámara de tráfico: la imagen se refresca aunque la página esté guardada (js/apps/navegador.js)
+    camara: { titulo: 'Tráfico · Calle del Faro, cámara 3', url: 'http://trafico.ayto.es/camaras/faro3.htm', camara: true, texto: 'Calle del Faro, cámara 3\n\nImagen en directo. Se actualiza cada minuto.\n\nAyuntamiento · Servicio de tráfico' },
   },
 
   /* --- Épocas: grupos de noches con un tema --- */

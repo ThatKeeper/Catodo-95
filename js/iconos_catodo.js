@@ -24,11 +24,12 @@
     audio: k => { k.r(3, 6, 2, 4, GO); k.r(5, 5, 1, 6, GO); k.r(6, 4, 1, 8, GO); k.p(AZ, 9, 6, 10, 7, 10, 8, 9, 9, 11, 4, 12, 5, 13, 6, 13, 7, 13, 8, 13, 9, 12, 10, 11, 11); },
     web: k => { k.disco(8, 8, 6, AZ); k.disco(8, 8, 5, '#5ca8f0'); k.r(3, 8, 11, 1, AZC); k.r(8, 3, 1, 11, AZC); k.l(5, 4, 5, 12, AZC); k.l(11, 4, 11, 12, AZC); k.r(4, 5, 3, 2, V); k.r(9, 9, 3, 3, V); },
     script: k => { minipagina(k); k.r(4, 4, 6, 1, '#808080'); k.p(V, 4, 7, 5, 8, 4, 9); k.r(7, 9, 3, 1, V); k.r(4, 11, 6, 1, GO); },
+    video: k => { k.r(1, 4, 14, 9, '#1c1c20'); k.r(2, 5, 12, 7, '#2c2c34'); k.disco(5, 8, 2, '#c0c0c0'); k.disco(11, 8, 2, '#c0c0c0'); k.r(5, 8, 1, 1, '#1c1c20'); k.r(11, 8, 1, 1, '#1c1c20'); k.r(4, 11, 8, 1, '#e8e0c8'); k.r(6, 4, 4, 1, '#ffd048'); },
     grabacion: k => { k.r(2, 3, 8, 11, '#1858a0'); k.r(3, 4, 6, 9, B); k.r(6, 2, 8, 11, '#0c3c70'); k.r(7, 3, 6, 9, B); k.r(9, 5, 2, 5, AB); k.r(8, 9, 4, 1, AB); },
   };
   for (const [k, fn] of Object.entries(E)) {
     Iconos.p[k] = L(fn);
-    Iconos.g[k] = LG(g => { if (['instalador', 'web', 'audio', 'exe', 'grabacion'].includes(k)) escalar(g, L(fn, false)); else { pagina(g); g.pega(L(fn, false), 8, 9); } });
+    Iconos.g[k] = LG(g => { if (['instalador', 'web', 'audio', 'exe', 'grabacion', 'video'].includes(k)) escalar(g, L(fn, false)); else { pagina(g); g.pega(L(fn, false), 8, 9); } });
   }
   // dibuja un icono de 16 al doble de tamaño (para los que no son hojas)
   function escalar(k, im) {

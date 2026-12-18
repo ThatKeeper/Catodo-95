@@ -25,7 +25,8 @@ const Volumen = (() => {
       const n = { id: id(), nombre, tipo: 'carpeta', padre: padre ? clave[padre] : 'd', plantilla: c };
       nodos.push(n); clave[c] = n.id;
     }
-    for (const z of cap.zona) if (Campana.ESPECIALES[z] && !clave[z]) {
+    // carpetas especiales: las que pide la noche y las que la casa ya ha desbloqueado
+    for (const z of [...cap.zona, ...(casa.especiales || [])]) if (Campana.ESPECIALES[z] && !clave[z]) {
       const [nombre, padre, extra] = Campana.ESPECIALES[z], n = { id: id(), nombre, tipo: 'carpeta', padre: padre ? clave[padre] : 'd', plantilla: z, ...extra };
       nodos.push(n); clave[z] = n.id;
     }
@@ -40,12 +41,16 @@ const Volumen = (() => {
     // relleno
     for (const [c, l] of Object.entries(Campana.RELLENO)) {
       if (!clave[c]) continue;
-      for (const [nombre, tipo, tam, dato] of l) {
+      for (const [nombre, tipo, tam, dato, op] of l) {
+        // con opciones: siempre está desde su capítulo (sin gastar azar, para no cambiar el resto del disco)
+        if (op) { if ((op.desde || 0) <= nCap - 1 && !(op.video && casa.cintas?.includes(op.video))) archivo(clave[c], nombre, tipo, tam, dato, op.video ? { video: op.video } : {}); continue; }
         if (azar(o) < .25 && tipo !== 'carpeta') continue;
         const n = archivo(clave[c], nombre, tipo, tam, dato);
         if (nombre === 'recetas') Campana.RECETAS.forEach(r => archivo(n.id, r[0], r[1], r[2], r[3]));
       }
     }
+    // lo que pone la casa por fechas especiales: [zona, nombre, tipo, tam, dato]
+    for (const [z, nombre, tipo, tam, dato] of casa.extras || []) archivo(clave[z] || elegir(o, normales()).id, nombre, tipo, tam, dato);
     // el fragmento de la noche y sus sectores perdidos
     const trozos = partes(cap), nChk = trozos.length - 1;
     const sectores = Array.from({ length: nChk }, () => ({ tipo: 'chk', firma: firma(o), ok: false }));

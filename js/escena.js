@@ -14,15 +14,17 @@ const Escena = (() => {
   const anim = {};
 
   // Medidas en "píxeles de escena"; P = píxeles CSS que ocupa cada uno
-  function medir() {
+  // zoom (0-1): acercarse hasta que la pantalla lo llena todo y solo se ven los bordes del monitor (el foro en línea)
+  function medir(zoom = 0) {
     const W = innerWidth, H = innerHeight;
     // distancia a la pantalla (Este equipo > Pantalla): de lejos el monitor ocupa menos y se ve más cuarto
     const lejos = 1 - (Config.distancia || 0) / 100 * .5;
-    const ancho = Math.min(W * .98 / 1.13, H * .985 / .97) * lejos, P = Math.max(1, Math.round(ancho / 512));
+    const base = Math.min(W * .98 / 1.13, H * .985 / .97) * lejos, P = Math.max(1, Math.round(base / 512));
+    const z = zoom * zoom * (3 - 2 * zoom), ancho = base + (Math.min(W * .95, H * .95 / .75) - base) * z;
     const s = Math.floor(ancho / P / 2) * 2, sh = Math.round(s * .75 / 2) * 2;
     const lado = Math.round(s * .062), arriba = Math.round(s * .058), abajo = Math.max(34, Math.round(s * .105)), pie = Math.round(s * .035);
     const w = Math.ceil(W / P), h = Math.ceil(H / P), ow = s + lado * 2, oh = sh + arriba + abajo;
-    const ox = Math.round((w - ow) / 2), oy = Math.max(1, Math.round((h - oh - pie) / 2));
+    const ox = Math.round((w - ow) / 2), oy = Math.round(Math.max(1, (h - oh - pie) / 2) * (1 - z) + ((h - sh) / 2 - arriba) * z);
     L = { P, w, h, pie, out: { x: ox, y: oy, w: ow, h: oh }, scr: { x: ox + lado, y: oy + arriba, w: s, h: sh } };
     const by = oy + oh - Math.round(abajo * .52) - 7, bx = ox + ow - lado;
     L.bot = { power: { x: bx - 22, y: by - 3, w: 22, h: 18 }, degauss: { x: bx - 86, y: by, w: 30, h: 11 }, filtro: { x: bx - 128, y: by, w: 30, h: 11 } };
@@ -120,12 +122,14 @@ const Escena = (() => {
     }
     // la ventana de enfrente: de noche, siempre encendida
     if (especial) {
-      const e = especial, on = A.ventanaEnfrente;
+      // el morse y los timbres mandan sobre la luz; cuando E. ya puede dormir, se apaga para siempre
+      const apagada = typeof Pistas !== 'undefined' && Pistas.apagadaEnfrente();
+      const e = especial, on = A.morse != null ? A.morse : A.timbreEnfrente ? A.timbreEnfrente - 1 : apagada || A.enfrenteNoche === 'off' ? 0 : A.ventanaEnfrente;
       r(e.x - 1, e.y - 1, e.w + 2, e.h + 2, css(cerca));
       r(e.x, e.y, e.w, e.h, on ? '#e8b860' : css(mezcla(lejos, c1, .3)));
       if (on) { r(e.x, e.y, 1, e.h, '#b88840'); r(e.x + e.w - 1, e.y, 1, e.h, '#b88840'); }
       const capi = typeof Casa !== 'undefined' ? Casa.capitulo : 0;
-      if (A.figura > .01 && capi < 3 && on) { const a = A.figura; r(e.x + 2, e.y + 1, 2, 2, `rgba(20,12,6,${a})`); r(e.x + 1, e.y + 3, 4, 5, `rgba(20,12,6,${a})`); }
+      if (A.figura > .01 && capi < 3 && on && !apagada) { const a = A.figura; r(e.x + 2, e.y + 1, 2, 2, `rgba(20,12,6,${a})`); r(e.x + 1, e.y + 3, 4, 5, `rgba(20,12,6,${a})`); }
       L.enfrente = e;
     }
     // farola
@@ -137,7 +141,7 @@ const Escena = (() => {
       r(fx - 16, suelo - 2, 18, 2, `rgba(255,190,100,${.3 * farola})`);
     }
     // a partir del capítulo 3, quien estaba en la ventana está en la calle
-    if (A.figura > .01 && typeof Casa !== 'undefined' && Casa.capitulo >= 3) { const a = A.figura, px = fx - 10; r(px, suelo - 10, 2, 2, `rgba(8,6,6,${a})`); r(px - 1, suelo - 8, 4, 6, `rgba(8,6,6,${a})`); r(px, suelo - 2, 1, 2, `rgba(8,6,6,${a})`); r(px + 2, suelo - 2, 1, 2, `rgba(8,6,6,${a})`); }
+    if (A.figura > .01 && typeof Casa !== 'undefined' && Casa.capitulo >= 3 && !Pistas.apagadaEnfrente()) { const a = A.figura, px = fx - 10; r(px, suelo - 10, 2, 2, `rgba(8,6,6,${a})`); r(px - 1, suelo - 8, 4, 6, `rgba(8,6,6,${a})`); r(px, suelo - 2, 1, 2, `rgba(8,6,6,${a})`); r(px + 2, suelo - 2, 1, 2, `rgba(8,6,6,${a})`); }
     r(x, suelo - 2, w, 2, css(mezcla([.01, .01, .02], [.3, .3, .3], A.sol)));
     // lluvia: rayas y gotas pegadas al cristal
     if (A.lluvia > .05) {
@@ -169,6 +173,21 @@ const Escena = (() => {
     // alféizar
     r(x - 14, y + h + 9, w + 28, 5, '#e0d8c2'); r(x - 14, y + h + 9, w + 28, 1, '#fffaea'); r(x - 12, y + h + 14, w + 24, 2, '#00000040');
     objeto('ventana', x - 9, y - 9, w + 18, h + 22);
+    const sy = y + h + 9, M = typeof Casa !== 'undefined' ? Casa.datos.marcas : {};
+    // capítulo 6: un marco de foto en el alféizar, boca abajo (o de pie, si lo has levantado)
+    if (Casa.capitulo >= 6 && x + 4 > 0) {
+      const mx = Math.max(x + 2, 2);
+      if (M.marcoArriba) { r(mx, sy - 20, 18, 20, '#5c3c24'); r(mx + 2, sy - 18, 14, 16, '#e8b878'); r(mx + 2, sy - 8, 14, 6, '#4c7c3c'); r(mx + 5, sy - 15, 5, 7, '#2c5c2c'); r(mx + 9, sy - 9, 2, 3, '#3c2c24'); r(mx + 12, sy - 8, 1, 2, '#3c2c24'); }
+      else { r(mx, sy - 4, 20, 4, '#5c3c24'); r(mx, sy - 4, 20, 1, '#8c6444'); r(mx + 8, sy - 6, 4, 2, '#3c2c1c'); }
+      objeto('marco', mx - 2, sy - 22, 24, 24);
+    }
+    // 2 de septiembre: una vela en el alféizar
+    if (typeof Fechas !== 'undefined' && Fechas.cumple()) {
+      const vx = Math.min(x + w - 10, L.out.x - 14), fl = Math.sin(t * 13) + Math.sin(t * 7.3);
+      r(vx, sy - 12, 5, 12, '#f4ecd8'); r(vx, sy - 12, 1, 12, '#ffffff'); r(vx + 2, sy - 14, 1, 2, '#2c2420');
+      r(vx + 1 + (fl > 1 ? 1 : 0), sy - 18, 3, 4, '#ffd070'); r(vx + 2, sy - 20, 1, 2, '#fff4c0'); luz(vx + 1, sy - 20, 4, 6);
+      objeto('vela', vx - 3, sy - 22, 11, 22);
+    }
   }
   function disco(cx, cy, rad, c) {
     g.fillStyle = c;
@@ -235,8 +254,10 @@ const Escena = (() => {
       const col = (d + 6) % 7, fila = Math.floor((d + 6) / 7), cx = x + 3 + col * 6, cy = y + 17 + fila * 7;
       r(cx, cy, 4, 4, '#d4ccb8');
       if (d < 10) { r(cx, cy, 1, 1, '#c03028'); r(cx + 1, cy + 1, 1, 1, '#c03028'); r(cx + 2, cy + 2, 1, 1, '#c03028'); r(cx + 3, cy + 3, 1, 1, '#c03028'); }
-      if (d === 10) { r(cx - 1, cy - 1, 6, 1, '#c03028'); r(cx - 1, cy + 4, 6, 1, '#c03028'); r(cx - 1, cy, 1, 4, '#c03028'); r(cx + 4, cy, 1, 4, '#c03028'); }
+      if (d === 10) { const c = Fechas.abril11() ? '#ff2010' : '#c03028'; r(cx - 1, cy - 1, 6, 1, c); r(cx - 1, cy + 4, 6, 1, c); r(cx - 1, cy, 1, 4, c); r(cx + 4, cy, 1, 4, c); if (Fechas.abril11()) { r(cx - 2, cy - 2, 8, 1, c); r(cx - 2, cy + 5, 8, 1, c); } }
     }
+    // capítulo 4: alguien ha arrancado el día 12 (un agujero roto en la hoja)
+    if (Casa.capitulo >= 4) { const hx = x + 3 + 3 * 6 - 1, hy = y + 17 + 2 * 7 - 1; r(hx, hy, 7, 7, '#55757a'); r(hx + 1, hy - 1, 3, 1, '#55757a'); r(hx + 7, hy + 2, 1, 3, '#55757a'); r(hx + 2, hy + 7, 4, 1, '#55757a'); }
     objeto('calendario', x, y - 3, w + 2, h + 5);
   }
 
@@ -248,8 +269,9 @@ const Escena = (() => {
   const guardarSitio = () => Almacen.guardar('cuarto.sitio', sitio);
   let agarrado = null;
   // x de una cosa movida, sin salirse de su lado de la mesa
-  function pos(id, x, ancho, lado) {
-    const min = lado === 'izq' ? 3 : L.der + 3, max = lado === 'izq' ? L.out.x - ancho - 3 : L.w - ancho - 3;
+  function pos(id, x, ancho, lado, asoma) {
+    const tapa = asoma ? Math.round(ancho * .6) : 0;
+    const min = lado === 'izq' ? 3 : L.der + 3 - tapa, max = lado === 'izq' ? L.out.x - ancho - 3 + tapa : L.w - ancho - 3;
     const xx = Math.round(Math.max(min, Math.min(Math.max(min, max), x + (sitio[id] || 0))));
     sitio[id] = xx - x;
     return xx;
@@ -304,7 +326,8 @@ const Escena = (() => {
     for (let j = 0; j < 11; j++) { const m = Math.round((10 - j) * .3); r(xx + m, yt - 11 + j, 44 - m * 2, 1, j ? C[3][1] : '#58c0a0'); }
     r(xx + 14, yt - 11, 16, 5, '#b4bac2'); r(xx + 14, yt - 11, 16, 1, '#e4e8ec'); r(xx + 19, yt - 10, 4, 3, '#5c6068');
     r(xx + 5, yt - 5, 34, 5, '#efe9da'); r(xx + 5, yt - 5, 34, 1, '#ffffff');
-    for (let i = 0; i < 20; i++) if (hash(i + 70) > .3) r(xx + 8 + i, yt - 3 + Math.round(Math.sin(i * .8)), 1, 1, '#3a4c9c');
+    if (Casa.capitulo >= 1) { r(xx + 5, yt - 7, 34, 7, '#efe9da'); Fuente.texto(g, '412', xx + 15, yt - 8, '#b02020', { negrita: true }); }
+    else for (let i = 0; i < 20; i++) if (hash(i + 70) > .3) r(xx + 8 + i, yt - 3 + Math.round(Math.sin(i * .8)), 1, 1, '#3a4c9c');
     r(xx + 39, yt - 10, 2, 2, '#101814');
     objeto('disquetes', x - 4, y - 28, 56, 30);
   }
@@ -356,6 +379,66 @@ const Escena = (() => {
     objeto('joystick', x - 2, y - 54, 56, 56);
   }
 
+  // el cuaderno, cerrado y plano sobre la mesa: la espiral al fondo
+  function cuaderno(x0, y) {
+    const x = pos('cuaderno', x0, 40, 'izq', true);
+    sombra(x + 20, y, 22, 3, 0);
+    r(x + 1, y - 4, 38, 4, '#efe8d8'); for (let i = 0; i < 38; i += 2) r(x + 1 + i, y - 3, 1, 2, '#c8c0b0');
+    for (let j = 0; j < 13; j++) { const m = Math.round((12 - j) * .25); r(x + m, y - 17 + j, 40 - m * 2, 1, j ? '#7c4428' : '#a05c38'); }
+    for (let i = 3; i < 38; i += 4) { r(x + i, y - 19, 2, 3, '#a8a8b0'); r(x + i, y - 19, 1, 1, '#e8e8f0'); }
+    r(x + 11, y - 12, 18, 6, '#efe8d8'); r(x + 13, y - 10, 10, 1, '#3c2c24'); r(x + 13, y - 8, 14, 1, '#7c6c5c');
+    // si hay dudas o pistas nuevas, asoma un papel
+    if (typeof Pistas !== 'undefined' && Pistas.dudas().length) { r(x + 30, y - 21, 6, 8, '#f4ecc8'); r(x + 30, y - 21, 6, 1, '#ffffff'); }
+    objeto('cuaderno', x - 2, y - 22, 44, 24);
+  }
+  // la cinta de vídeo de E., tumbada (desde el capítulo 5)
+  function cintaVHS(x0, y) {
+    const x = pos('cinta', x0, 38, 'izq'), al = alzado('cinta'); y -= al;
+    sombra(x + 19, y + al, 21, 3, al);
+    r(x, y - 6, 38, 6, '#18181c'); r(x, y - 6, 38, 1, '#3c3c44');
+    for (let j = 0; j < 12; j++) { const m = Math.round((11 - j) * .25); r(x + m, y - 18 + j, 38 - m * 2, 1, j ? '#26262c' : '#44444c'); }
+    r(x + 8, y - 15, 22, 7, '#ece6d4'); for (let i = 0; i < 16; i++) if (hash(i + 900) > .3) r(x + 11 + i, y - 12 + Math.round(Math.sin(i)), 1, 1, '#2c3c8c');
+    objeto('cinta', x - 2, y - 20, 42, 22);
+  }
+  // el teléfono con contestador (desde el capítulo 2)
+  function telefono(x0, y, t) {
+    const x = pos('telefono', x0, 44, 'der', true), suena = typeof Telefono !== 'undefined' && Telefono.sonando, sal = suena && Math.floor(t * 18) % 2 ? 1 : 0;
+    sombra(x + 22, y, 24, 3, 0);
+    r(x, y - 7, 44, 7, '#a89e88'); r(x, y - 7, 44, 1, '#d8d0bc'); r(x + 43, y - 7, 1, 7, '#7c7462');
+    for (let j = 0; j < 15; j++) { const m = Math.round((14 - j) * .3); r(x + m, y - 22 + j, 44 - m * 2, 1, j ? '#d0c8b2' : '#ece4d0'); }
+    // teclas y el piloto del contestador
+    for (let i = 0; i < 9; i++) r(x + 26 + (i % 3) * 4, y - 16 + Math.floor(i / 3) * 3, 3, 2, '#f4ecd8');
+    const led = typeof Telefono !== 'undefined' && Telefono.pendientes > 0 && Math.floor(t * 2) % 2;
+    r(x + 4, y - 5, 3, 2, led ? '#ff4030' : '#6c2c24'); if (led) luz(x + 4, y - 5, 3, 2);
+    r(x + 10, y - 5, 12, 3, '#5c5444'); r(x + 12, y - 4, 2, 1, '#2c2820'); r(x + 18, y - 4, 2, 1, '#2c2820');
+    // el auricular: salta cuando suena
+    const hy = y - 26 - sal;
+    r(x + 3, hy, 20, 5, '#3c3834'); r(x + 3, hy, 20, 1, '#6c6660'); r(x + 1, hy + 1, 5, 6, '#3c3834'); r(x + 20, hy + 1, 5, 6, '#3c3834');
+    for (let i = 0; i < 6; i++) r(x + 24 + i, hy + 6 + (i % 2), 1, 1, '#3c3834');
+    objeto('telefono', x - 2, y - 30, 48, 32);
+  }
+  // la segunda taza, pequeña (desde el capítulo 8)
+  function taza2(x0, y) {
+    const x = pos('taza2', x0, 20, 'der'), al = alzado('taza2'); y -= al;
+    sombra(x + 9, y + al, 10, 2, al);
+    for (let i = 0; i < 16; i++) { const u = i / 15; r(x + i, y - 15, 1, 14, cilindro(u, '#f8c8d4', '#e8a0b4', '#c87c90', '#a86074')); }
+    r(x + 4, y - 11, 1, 3, '#f0d040'); r(x + 3, y - 10, 3, 1, '#f0d040');
+    r(x + 15, y - 12, 4, 2, '#c87c90'); r(x + 17, y - 11, 2, 6, '#a86074'); r(x + 15, y - 6, 4, 2, '#a86074');
+    elipse(x + 8, y - 15, 8, 2, '#fff0f4'); elipse(x + 8, y - 15, 6, 1, '#7c4c2c');
+    objeto('taza2', x - 2, y - 19, 24, 21);
+  }
+  // un dibujo de Ada en la pared (desde el capítulo 3): un faro con rayos
+  function dibujo() {
+    if (Casa.capitulo < 3 || !L.cal) return;
+    const x = L.cal.x - 38, y = L.cal.y + 6;
+    if (x < L.der + 4) return;
+    r(x + 1, y + 1, 32, 26, '#00000030'); r(x, y, 32, 26, '#faf6ec'); r(x + 15, y - 2, 2, 3, '#c03028');
+    r(x + 14, y + 9, 4, 13, '#f4f0e8'); r(x + 14, y + 12, 4, 2, '#d03028'); r(x + 14, y + 17, 4, 2, '#d03028'); r(x + 13, y + 7, 6, 2, '#2c2c34');
+    r(x + 15, y + 5, 2, 2, '#f0c030'); for (let i = 1; i < 7; i++) { r(x + 15 - i * 2, y + 6 - i * .3, 1, 1, '#f0c030'); r(x + 17 + i * 2, y + 6 - i * .3, 1, 1, '#f0c030'); }
+    r(x + 2, y + 21, 28, 3, '#3c7cc8'); r(x + 10, y + 20, 12, 2, '#8c6c44');
+    objeto('dibujo', x, y - 2, 32, 28);
+  }
+
   /* --- Delante de mí: el teclado y el ratón. Solo se ven si me alejo un poco de la pantalla --- */
   const FILAS = [
     [['º'], ['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['0'], ["'"], ['¡'], ['Backspace', 2]],
@@ -400,6 +483,18 @@ const Escena = (() => {
     objeto('raton', px, top, pw, ph);
   }
 
+  // Reparte las cosas de un lado de la mesa: entra lo que cabe, por prioridad, y se colocan en su orden
+  function repartir(cosas, x0, x1, lado) {
+    let libre = x1 - x0;
+    const van = [];
+    for (const c of cosas.filter(c => c.si !== false).sort((a, b) => a.prio - b.prio))
+      if (c.ancho + 8 <= libre) { van.push(c); libre -= c.ancho + 8; }
+      else if (c.esencial) { van.push(c); libre = 0; }
+    const orden = cosas.filter(c => van.includes(c)), total = orden.reduce((s, c) => s + c.ancho, 0);
+    const hueco = Math.max(2, (x1 - x0 - total) / (orden.length + 1));
+    let x = libre > 0 ? x0 + hueco : (lado === 'izq' ? x1 - total - 4 : x0 + 4);
+    for (const c of orden) { c.fn(Math.round(x)); x += c.ancho + (libre > 0 ? hueco : 4); }
+  }
   function dibujar(est) {
     const { w, h, out, scr, bot, pie, mesa } = L, A = est.A, t = est.t;
     lienzo.width = w; lienzo.height = h; L.obj = []; luces = [];
@@ -414,13 +509,21 @@ const Escena = (() => {
     ventana(A, t, est.encendido);
     reloj(A, t); calendario();
     nota();
-    // objetos, solo si caben a los lados
-    const hueco = out.x, piso = Math.min(h - 5, out.y + out.h + pie - 4);
-    if (hueco > 62) planta(Math.round(hueco * .5) - (hueco > 130 ? 24 : 0), piso - 4, A);
-    if (hueco > 130) disquetes(hueco - 62, piso);
-    const der = out.x + out.w;
-    if (hueco > 62) joystick(der + Math.round(hueco * .5) - (hueco > 130 ? 46 : 26), piso);
-    if (hueco > 130) taza(w - 46, piso - 8, A, t);
+    dibujo();
+    // la mesa: a cada lado, lo que quepa, por orden de importancia (el cuaderno y el teléfono, siempre)
+    const piso = Math.min(h - 5, out.y + out.h + pie - 4), der = out.x + out.w, cap = Casa.capitulo;
+    repartir([
+      { id: 'planta', ancho: 44, prio: 1, fn: x => planta(x + 22, piso - 4, A) },
+      { id: 'cuaderno', ancho: 40, prio: 0, fn: x => cuaderno(x, piso), esencial: true },
+      { id: 'cinta', ancho: 38, prio: 3, si: cap >= 5, fn: x => cintaVHS(x, piso) },
+      { id: 'disquetes', ancho: 48, prio: 2, fn: x => disquetes(x, piso) },
+    ], 4, out.x - 4, 'izq');
+    repartir([
+      { id: 'telefono', ancho: 44, prio: 0, si: cap >= 2 || Casa.datos.marcas.telefono, fn: x => telefono(x, piso, t), esencial: true },
+      { id: 'joystick', ancho: 54, prio: 2, fn: x => joystick(x + 2, piso) },
+      { id: 'taza', ancho: 36, prio: 1, fn: x => taza(x, piso - 8, A, t) },
+      { id: 'taza2', ancho: 22, prio: 3, si: cap >= 8, fn: x => taza2(x, piso - 6) },
+    ], der + 4, w - 4, 'der');
     bombilla(A);
     teclado(t);
     // pie del monitor
@@ -467,10 +570,12 @@ const Escena = (() => {
   }
   // mientras algo se mueve en la mesa hay que redibujar más a menudo
   function claveAnim(A, t) {
-    const mov = ['planta', 'disquete', 'joystick', 'taza', 'teclado'].some(k => t0(k) < 3) || (humea(A) && L.out.x > 130) || agarrado;
+    const mov = ['planta', 'disquete', 'joystick', 'taza', 'teclado', 'cinta', 'taza2'].some(k => t0(k) < 3) || (humea(A) && L.out.x > 130) || agarrado;
     // el teclado y el ratón siguen lo que hago, si se ven
     const delante = L.h - (L.out.y + L.out.h + L.pie + 6) >= 16 ? [Math.round(UI.mx / 6), Math.round(UI.my / 6), UI.abajo, [...UI.mantenidas].join('')].join() : '';
-    return (mov ? Math.floor(t * 12) : 0) + delante + (agarrado ? sitio[agarrado] : '');
+    const M = Casa.datos.marcas, tel = typeof Telefono !== 'undefined' ? [Telefono.sonando && Math.floor(t * 18), Telefono.pendientes && Math.floor(t * 2) % 2].join() : '';
+    const enfrente = [A.morse, A.timbreEnfrente, A.enfrenteNoche, Pistas.apagadaEnfrente(), Casa.capitulo, M.marcoArriba, Pistas.dudas().length, Fechas.cumple() && Math.floor(t * 8)].join();
+    return (mov ? Math.floor(t * 12) : 0) + delante + (agarrado ? sitio[agarrado] : '') + tel + enfrente + JSON.stringify(sitio);
   }
   return {
     medir, dibujar, objetoEn, claveAnim, anim, lienzo, sitio, guardarSitio, get L() { return L; },

@@ -1,8 +1,8 @@
 # Catodo-95 · Propuesta ARG: «Enfrente»
 
-Documento de diseño para aprobar. **Nada de esto está programado todavía.** Reúne las propuestas 1 a 8 (la 9, el final secreto, queda fuera) y las une en una sola trama que corre en paralelo a la campaña.
+Documento de diseño. **Aprobado e implementado** con las decisiones del apartado 13. Reúne las propuestas 1 a 8 (la 9, el final secreto, queda fuera) y las une en una sola trama que corre en paralelo a la campaña.
 
-Al final hay una **lista de decisiones** (apartado 13) con las opciones marcadas. Basta con aprobar o cambiar cada una.
+Dónde está cada cosa en el código: `js/pistas.js` (registro de pistas, cadena, dudas y fechas), `js/cuaderno.js`, `js/telefono.js`, `js/morse.js`, `js/cintas.js` con `js/apps/reproductor.js`, `js/apps/navegador.js`, `js/apps/foro.js`, `js/exportar.js` (descargas y QR) y los objetos del cuarto en `js/escena.js` y `js/cuarto.js`.
 
 ---
 
@@ -269,34 +269,21 @@ Un cuaderno de espiral en la mesa, a la izquierda del teclado. Es **el centro de
 
 ---
 
-## 13. Decisiones para aprobar
+## 13. Decisiones (aprobadas)
 
-Marca una opción en cada punto (la recomendada va primero).
+| | Decisión | Cómo ha quedado |
+| --- | --- | --- |
+| **D1** | Qué hay enfrente | **E. vive enfrente desde 2007.** |
+| **D2** | Fechas reales | **Como extras.** Sin opción de cambiar la fecha del sistema. |
+| **D3** | Archivos fuera del juego | **Todo**: WAV, BMP, TXT, el cuaderno y el QR. |
+| **D4** | Web real | **Una página extra dentro del propio juego**: el foro en línea, con la misma estética que el foro guardado. Al conectar, la cámara se acerca hasta que solo se ven los bordes del monitor; al desconectar, vuelve a la vista normal. |
+| **D5** | Voces | **Subtítulos con pitidos sintetizados.** |
+| **D6** | Objetos que se mueven solos | **Muy de vez en cuando, para asustar**, solo durante la sesión y mientras se mira la pantalla. |
+| **D7** | Morse con la bombilla | **Al principio solo se lee**; cuando enfrente dice HOLA, la bombilla sirve para contestar. |
+| **D8** | Cuándo empieza «Enfrente» | **Desde el principio**, con pasos repartidos por toda la campaña. |
 
-- **D1 · Qué hay enfrente**
-  - [ ] **E. vive enfrente desde 2007** (recomendado; es lo que describe este documento)
-  - [ ] Es Marcos, que vigila el equipo por encargo de E.
-  - [ ] No se explica nunca: la luz se apaga al final y ya está
-- **D2 · Fechas reales**
-  - [ ] **Como extras, y permitir cambiar la fecha del sistema en el Panel de control** (recomendado)
-  - [ ] Como extras, sin poder cambiar la fecha
-  - [ ] Sin fechas reales
-- **D3 · Archivos fuera del juego**
-  - [ ] **Descargas de WAV, BMP, TXT y el cuaderno, y el QR** (recomendado)
-  - [ ] Solo el cuaderno y los TXT
-  - [ ] Nada fuera del juego
-- **D4 · Web real**
-  - [ ] **No, todo dentro del juego** (recomendado para empezar)
-  - [ ] Sí: una página estática en Vercel con el foro de 2007 y la pista de rescate final
-- **D5 · Voces del teléfono y las cintas**
-  - [ ] **Subtítulos con pitidos sintetizados** (recomendado: coherente con el resto del juego y funciona igual en cualquier navegador)
-  - [ ] Además, voz sintetizada del navegador en español (cambia según el sistema y no siempre suena bien)
-- **D6 · Objetos que se mueven solos**
-  - [ ] **Sí, muy de vez en cuando y solo durante la sesión** (recomendado)
-  - [ ] No
-- **D7 · Responder en morse con la bombilla**
-  - [ ] **Sí, con lectura automática en el cuaderno** (recomendado)
-  - [ ] Solo mirar: el morse de enfrente se lee, pero no se contesta
-- **D8 · Cuándo empieza «Enfrente»**
-  - [ ] **Desde el capítulo 1, con pasos repartidos por toda la campaña** (recomendado)
-  - [ ] Solo cuando la campaña ha terminado, como epílogo
+### Cómo se llega al foro (D4)
+- El QR de la Carta de ajuste dice `Cátodo Net: foro, hilo 412`.
+- En Cátodo Net, la barra de direcciones se puede pinchar para escribir. Cualquier dirección con «foro» (o «hilo») y «412» conecta: suena el módem, la cámara se acerca y se abre el foro.
+- El cuaderno da la dirección como duda si el jugador tarda (desde el capítulo 5).
+- Hilos: el 412 (otros jugadores dejan pistas que aparecen según el capítulo, y el jugador puede responder; a la noche siguiente contesta `a.`), el de 2007 con respuestas nuevas, «Vendo monitor CRT» y «Desborde».

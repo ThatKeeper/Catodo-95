@@ -23,8 +23,19 @@ const Monitor = {
 function medir() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   vista.width = Math.round(innerWidth * dpr); vista.height = Math.round(innerHeight * dpr);
-  L = Escena.medir(); escenaClave = ''; Cuarto.medir();
+  L = Escena.medir(Camara.z); escenaClave = ''; Cuarto.medir();
 }
+// Acercarse al monitor hasta que solo se ven sus bordes (el foro en línea) y volver
+const Camara = {
+  z: 0, objetivo: 0,
+  acercar() { this.objetivo = 1; }, alejar() { this.objetivo = 0; },
+  paso(dt) {
+    if (this.z === this.objetivo) return;
+    const v = Sis.suave ? 1 : dt / .9;
+    this.z = this.objetivo > this.z ? Math.min(this.objetivo, this.z + v) : Math.max(this.objetivo, this.z - v);
+    L = Escena.medir(this.z); escenaClave = '';
+  },
+};
 
 vista = CRT.iniciar(vista);
 medir();
@@ -107,7 +118,7 @@ function bucle(ahora) {
   const dt = Math.min(.1, Math.max(0, (ahora - antes) / 1000));
   antes = ahora;
   Monitor.paso(dt);
-  try { Ambiente.paso(dt); Voz.paso(dt); } catch (err) { console.error(err); }
+  try { Ambiente.paso(dt); Morse.paso(dt); Telefono.paso(dt); Voz.paso(dt); Cuarto.paso(dt); Camara.paso(dt); } catch (err) { console.error(err); }
   try { Sis.cuadro(dt); Guia.actualizar(); Cuarto.sobrePantalla(Sis.lienzo.getContext('2d'), Sis.VW, Sis.VH); } catch (err) { console.error(err); } // un error no debe parar el bucle
   if (Config.distancia !== distancia) { distancia = Config.distancia; medir(); }
   const t = ahora / 1000, clave = [Config.filtro, Monitor.encendido, Monitor.boton, Ambiente.clave(), Escena.claveAnim(Ambiente.e, t)].join();

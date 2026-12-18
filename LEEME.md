@@ -32,6 +32,11 @@ Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para emp
 | `js/crt.js`, `js/escena.js` | Filtro CRT (WebGL), habitación y monitor |
 | `js/ambiente.js` | La hora del cuarto, la luz, la bruma, la lluvia y los sonidos de fuera; lo raro que pasa de noche |
 | `js/cuarto.js` | Lo que se toca fuera de la pantalla, los subtítulos y la nota de Marcos vista de cerca |
+| `js/pistas.js` | **La trama «Enfrente»**: el registro de pistas, la cadena con sus dudas de rescate y las fechas reales (`docs/PROPUESTA_ARG.md`) |
+| `js/cuaderno.js`, `js/telefono.js`, `js/morse.js` | El cuaderno del personaje, el teléfono con contestador y el morse de la ventana de enfrente |
+| `js/cintas.js` | Las cintas de E.: escenas, subtítulos y secretos (se ven en el Reproductor) |
+| `js/exportar.js` | Lo que se descarga al ordenador del jugador (TXT, WAV, BMP, el cuaderno) y el generador de QR |
+| `js/apps/foro.js` | El foro en línea: la cámara se acerca al monitor al entrar |
 | `js/voz.js` | **Lo que piensa el personaje**: comentarios al tocar y mover cosas, en los sucesos de la noche y sueltos, por tramos de la historia |
 | `js/iconos.js`, `js/iconos_catodo.js`, `js/fuente.js`, `js/fondos*.js` | Iconos, letra y fondos, dibujados por código |
 | `img/`, `favicon.ico` | Icono de la aplicación y favicon |
@@ -42,6 +47,10 @@ Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para emp
 La habitación sigue la hora: fuera de la sesión, la del reloj del ordenador; durante la sesión 412, la de la noche (cada acción que gasta minutos también mueve el cielo). Hay día, atardecer, noche y amanecer, con bruma de madrugada, y algunos días llueve (de noche, con la condición *Tormenta*, hay rayos).
 
 Casi todo se puede tocar con el ratón: la ventana (mirar fuera, y otra vez para bajar la persiana), la bombilla, la nota de Marcos con las teclas (se lee de cerca y tiene algo detrás), el reloj, el calendario, la planta, los disquetes, la taza, el joystick y el propio monitor. Lo que hay en la mesa (planta, disquetes, taza, joystick) se puede agarrar y mover de lado. Al alejarte de la pantalla se ven el teclado, que marca las teclas que pulsas, y el ratón, que sigue al puntero. El personaje lo comenta todo en subtítulos: lo que toca, lo que pasa en la sesión (anomalías, calor, cortes, reparaciones, el amanecer) y, de vez en cuando, algo suelto durante la noche. Lo que dice cambia según lo avanzada que esté la historia. Lo raro solo pasa durante la sesión y casi nunca; con *reducir movimiento* activado en el sistema, no pasa.
+
+## «Enfrente» (la trama del cuarto)
+
+Corre en paralelo a la campaña y nunca la bloquea. A partir del capítulo 1 aparecen en D: las **cintas de E.** (`.avi`): se ven en el Reproductor con mandos de vídeo, y cada una esconde algo (un fotograma suelto, una frase al revés o algo que solo se ve a cámara lenta). Desde el capítulo 2 hay un **teléfono** con contestador en la mesa; desde el 4, la **ventana de enfrente** habla en morse, y más tarde se le puede contestar con la bombilla. Todo lo que se descubre lo apunta el personaje en su **cuaderno**, que también da pistas si algo lleva varias noches sin resolverse. Algunos archivos rescatados se pueden **copiar al ordenador de verdad** (clic derecho en C:): un WAV con texto en el espectrograma, un BMP con un mensaje en sus bits, textos y el cuaderno. Hay extras en fechas reales (las 02:11, el 11 de abril, el 2 de septiembre, la luna llena) y un **foro en línea** al que se llega con el QR de la Carta de ajuste. Diseño completo en `docs/PROPUESTA_ARG.md`.
 
 ## Pruebas
 

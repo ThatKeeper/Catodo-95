@@ -31,7 +31,7 @@ const Ambiente = (() => {
     min: null, sol: 0, cielo: [[0, 0, 0], [0, 0, 0]], luz: [.1, .1, .2], bruma: .5, noche: true, sesion: false,
     lluvia: 0, rayo: 0, farola: 1, ventanaEnfrente: 1, figura: 0, susto: 0, golpe: 0,
     bombilla: !!guardado.bombilla, parpadeo: 1, persiana: guardado.persiana ? 1 : 0, persianaObj: guardado.persiana ? 1 : 0,
-    subliminal: null, t: 0,
+    subliminal: null, t: 0, morse: null, timbreEnfrente: 0, enfrenteNoche: null,
   };
   let figuraHasta = 0, figuraVista = false, proximoRayo = 8, enCorte = 0;
 
@@ -101,8 +101,9 @@ const Ambiente = (() => {
 
     // la ventana de enfrente: de noche siempre hay una luz encendida. A veces hay alguien.
     e.ventanaEnfrente = e.min > 1140 || e.min < 400 ? 1 : 0;
-    if (e.sesion && !suave() && e.persiana < .5) {
-      if (!figuraHasta && Math.random() < dt * .0035 * (1 + cap)) { figuraHasta = e.t + 5 + Math.random() * 10; figuraVista = false; }
+    // ...salvo cuando ya no hay nadie: después de la llamada de las 02:11 (Pistas.apagadaEnfrente)
+    if (e.sesion && !suave() && e.persiana < .5 && !Pistas.apagadaEnfrente() && e.enfrenteNoche !== 'off') {
+      if (!figuraHasta && Math.random() < dt * .0035 * (1 + cap) * (Fechas.lunaLlena() ? 2 : 1)) { figuraHasta = e.t + 5 + Math.random() * 10; figuraVista = false; }
     }
     if (figuraHasta && (e.t > figuraHasta || !e.sesion || e.persiana > .5)) figuraHasta = 0;
     e.figura += ((figuraHasta ? 1 : 0) - e.figura) * Math.min(1, dt * (figuraHasta ? .8 : 4));

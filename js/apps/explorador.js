@@ -31,6 +31,7 @@ Apps.explorador = {
     const usar = (app, nombre) => inst(app) ? Sis.abrir(app, n.id) : Sis.mensaje(n.nombre, `No hay ningún programa instalado para abrir este archivo (${nombre}).`, 'aviso');
     if (t === 'imagen') return usar('visor', 'imagen');
     if (t === 'audio') return usar('reproductor', 'sonido');
+    if (t === 'video') return usar('reproductor', 'vídeo');
     if (t === 'web') return usar('navegador', 'página web');
     if (t === 'grabacion') return usar('desborde', 'grabación de Desborde');
     Sis.abrir('bloc', n.id);
@@ -68,7 +69,7 @@ Apps.explorador = {
   },
   propiedades(n) {
     const T = { carpeta: 'Carpeta', texto: 'Documento de texto', fragmento: 'Fragmento recuperado', chk: 'Sector recuperado por CHKDSK', exe: 'Programa', sistema: 'Archivo del sistema',
-      temporal: 'Archivo temporal', instalador: 'Instalador', config: 'Configuración', audio: 'Sonido', web: 'Página web guardada', script: 'Script por lotes', grabacion: 'Grabación de Desborde', imagen: 'Imagen', app: 'Acceso directo', disco: 'Unidad' };
+      temporal: 'Archivo temporal', instalador: 'Instalador', config: 'Configuración', audio: 'Sonido', video: 'Vídeo (captura de cinta)', web: 'Página web guardada', script: 'Script por lotes', grabacion: 'Grabación de Desborde', imagen: 'Imagen', app: 'Acceso directo', disco: 'Unidad' };
     const l = [`Tipo: ${T[n.tipo] || n.tipo}`, `Ubicación: ${Archivos.ruta(n.padre) || '-'}`, `Tamaño: ${Math.max(1, Math.round(Archivos.tamano(n.id)))} KB`];
     if (n.capacidad) l.push(`Libre: ${n.capacidad - Archivos.tamano(n.id)} KB de ${n.capacidad} KB`);
     if (n.firma) l.push(`Firma: ${n.firma}`);
@@ -100,6 +101,8 @@ Apps.explorador = {
       null,
       { t: 'Cambiar nombre', icono: 'renombrar', fn: () => this.renombrar(v, n) },
       { t: 'Enviar a la papelera', icono: 'borrar', fn: () => this.eliminar(v, n) },
+      // lo que está en C: se puede llevar al ordenador de verdad (js/exportar.js)
+      ...(Exportar.puede(n) ? [null, { t: 'Copiar a mi ordenador', icono: 'disquete', fn: () => Exportar.archivo(n) }] : []),
       { t: 'Propiedades', icono: 'info', fn: () => this.propiedades(n) },
     ];
   },

@@ -31,7 +31,15 @@ const Casa = (() => {
     instalado: app => ['explorador', 'bloc', 'visor', 'sucesos', 'equipo', 'sesion', 'desborde'].includes(app) || !!tiene(app) || (app === 'ada' && !!c.marcas.ada),
     ajuste: id => !!tiene(id),
     // lo que necesita la noche para generarse
-    paraNoche() { return { capitulo: c.capitulo, tiene, ram: Datos.RAM_BASE + 4 * tiene('ram'), disquete: Datos.DISQUETE + 240 * tiene('dmf'), secuelas: c.secuelas.slice() }; },
+    paraNoche() {
+      return {
+        capitulo: c.capitulo, tiene, ram: Datos.RAM_BASE + 4 * tiene('ram'), disquete: Datos.DISQUETE + 240 * tiene('dmf'), secuelas: c.secuelas.slice(),
+        // la trama «Enfrente»: RESTOS vuelve a abrirse con la cinta 04 y CINTAS aparece con la 05
+        especiales: [...(c.capitulo >= 7 ? ['restos'] : []), ...(c.capitulo >= 8 ? ['cintas'] : [])],
+        cintas: typeof Archivos !== 'undefined' ? Archivos.todos().filter(n => n.video && Archivos.volumenDe(n.id) === 'c').map(n => n.video) : [],
+        extras: typeof Fechas !== 'undefined' ? Fechas.extrasNoche() : [],
+      };
+    },
     conseguir(id) { c.tiene[id] = tiene(id) + 1; },
     suceso(nivel, origen, texto, hora) {
       c.sucesos.unshift({ t: Date.now(), hora, tipo: nivel, origen, texto });

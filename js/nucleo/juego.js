@@ -238,6 +238,7 @@ const Juego = (() => {
   function leer(n) {
     if (n.tipo === 'fragmento') { const cap = (Campana.CAPITULOS.concat(Campana.LIBRES)).find(c => c.id === n.cap); return cap ? Noche.textoFragmento(cap, n) : ''; }
     if (n.tipo === 'chk') return `Sector recuperado por CHKDSK\nfirma ${n.firma}\n\n${'░'.repeat(40)}`;
+    if (n.tipo === 'video') return 'RIFF░░░░AVI LIST░░░░hdrlavih\nEs un vídeo. Ábrelo con el Reproductor multimedia.';
     if (['sistema', 'exe', 'temporal', 'instalador'].includes(n.tipo)) return 'MZ' + '░'.repeat(24) + '\nEste programa no puede leerse como texto.';
     if (n.tipo === 'config') return `[${n.nombre}]\n${Datos.HALLAZGOS[n.hallazgo]?.texto || ''}`;
     return Noche.estropear(n.dato || '', n.integ ?? 100, n.id);

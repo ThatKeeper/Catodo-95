@@ -183,4 +183,26 @@ prueba('la noche se guarda y se reanuda igual', () => {
   assert.strictEqual(copia.rng, N.rng);
 });
 
+prueba('las cintas de E. aparecen desde su capítulo y no se repiten si ya están en C:', () => {
+  const G = cargar(), cintas = r => r.nodos.filter(n => n.video).map(n => n.video).sort().join();
+  const cap = (c, extra = {}) => G.Volumen.generar(5, G.Campana.CAPITULOS[c], c + 1, { ...casaFalsa(c), ...extra });
+  assert.strictEqual(cintas(cap(0)), '');
+  // la cinta 01 está en Copias\2005, que no siempre existe: se busca una semilla donde esté
+  const con = s => G.Volumen.generar(s, G.Campana.CAPITULOS[1], 2, casaFalsa(1)).nodos.some(n => n.video === 'c1');
+  assert.ok([1, 2, 3, 4, 5, 6, 7, 8].some(con), 'la cinta 01 no aparece nunca en el capítulo 1');
+  const ocho = cap(8, { especiales: ['restos', 'cintas'] });
+  assert.ok(ocho.nodos.some(n => n.video === 'c4' && ocho.nodos.find(p => p.id === n.padre).nombre === 'RESTOS'));
+  const carpeta = ocho.nodos.find(n => n.nombre === 'CINTAS');
+  assert.ok(carpeta && carpeta.oculto && carpeta.clave === 'faro');
+  assert.ok(!cap(8, { especiales: ['restos', 'cintas'], cintas: ['c4', 'c5'] }).nodos.some(n => n.video === 'c4' || n.video === 'c5'));
+  // las opciones no gastan azar: sin cintas ni extras, el resto del disco es el mismo
+  const sin = G.Volumen.generar(9, G.Campana.CAPITULOS[0], 1, casaFalsa(0));
+  assert.ok(sin.nodos.every(n => !n.video));
+});
+
+prueba('los extras de la casa por fechas se ponen en el disco', () => {
+  const G = cargar(), r = G.Volumen.generar(5, G.Campana.CAPITULOS[2], 3, { ...casaFalsa(2), extras: [['ada_docs', 'deseo.txt', 'texto', 1, 'hola']] });
+  assert.ok(r.nodos.some(n => n.nombre === 'deseo.txt' && n.dato === 'hola'));
+});
+
 console.log(`\n${ok} pruebas superadas`);

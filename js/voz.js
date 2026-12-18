@@ -31,6 +31,7 @@ const Voz = (() => {
   const TOCAR = {
     ventana: () => {
       const e = A();
+      if (Pistas.apagadaEnfrente()) return ['Apagada. Por fin.', 'Enfrente, todo a oscuras. Como en la cinta de 2007.', 'Ya no hay luz enfrente. Se me hace raro.'];
       if (e.sesion) return porTramo([
         ['La calle está vacía. Ni un coche.', 'Enfrente hay una luz encendida. A estas horas.', 'La farola zumba. Desde aquí no debería oírse.'],
         ['La luz de enfrente, otra vez. ¿Quién vive ahí?', 'Me ha parecido que se movía una cortina enfrente.', 'Siempre la misma ventana. Las demás, apagadas.'],
@@ -62,7 +63,7 @@ const Voz = (() => {
         ['Ya ni lo miro.'],
       ]);
     },
-    calendario: () => porTramo([
+    calendario: () => Fechas.abril11() ? ['Hoy es 11 de abril. Alguien ha vuelto a rodear el 11. La tinta está fresca.'] : cap() >= 4 ? porTramo([[], ['Alguien ha arrancado el día 12. Solo ese.', 'Falta el 12. Como si no hubiera habido día 12.']], 0) : porTramo([
       ['Abril de 2007. Nadie ha pasado la hoja.', 'Tachados hasta el 10. El 11, rodeado.'],
       ['¿Qué pasó el 11 de abril?', 'El 11 no está tachado. Está rodeado. Como si fuera a pasar algo.'],
       ['El 11 de abril. La primera noche que se encendió solo. Lo pone el registro.'],
@@ -73,7 +74,7 @@ const Voz = (() => {
       if (e.sesion) return porTramo([['Las hojas están giradas hacia la pantalla.'], ['Ayer las hojas miraban a la ventana. Hoy, a la pantalla.', 'Alguien la sigue regando. Yo no he sido.'], ['Le gusta la luz de la pantalla. Como a todo en este cuarto.']]);
       return e.noche ? ['La planta. Debería regarla.', 'La tierra está húmeda. No recuerdo haberla regado.'] : ['La planta busca la luz de la ventana.', 'Sigue viva. Algo es algo.'];
     },
-    disquetes: () => porTramo([
+    disquetes: () => cap() >= 1 && !dichos.disq412 ? (dichos.disq412 = 1, Almacen.guardar('voz', dichos), ['El negro ahora tiene etiqueta: 412. Ayer no tenía.']) : porTramo([
       ['Un disquete azul: «copias 2006».', 'Uno rojo: «DESBORDE 1.0, disco 1 de 1».', 'Uno negro, sin etiqueta. Está templado.', 'Uno verde: «ADA, NO BORRAR».'],
       ['El verde: «ADA, NO BORRAR». Debajo, más pequeño: «no es tuyo».', 'El rojo es el juego. La letra de la etiqueta es de E.', 'El negro sigue templado. Ningún disquete se calienta solo.'],
       ['Cuatro disquetes. Ninguno es el que uso de noche. Ese siempre aparece metido en la disquetera.'],
@@ -97,6 +98,11 @@ const Voz = (() => {
       ['Un ratón de bola. Hay que limpiarla cada semana.', 'La alfombrilla tiene un faro dibujado.'],
       ['El faro de la alfombrilla. Como el del puzle de Ada.'],
     ]),
+    dibujo: () => ['Un dibujo de Ada. Un faro, con rayos amarillos.', 'Lo ha clavado alguien en la pared. Yo no.'],
+    cinta: () => porTramo([['Una cinta de vídeo. En el lomo: «E. 2004-2007».'], ['La cinta de E. Las capturas que hizo están en D:, en las copias.'], ['No tengo vídeo para verla. Ni falta que hace.']]),
+    marco: () => Pistas.tiene('enfrente') ? ['Ellos dos, bajo el árbol. Lo dejo de pie.'] : ['Una foto. Una niña y un hombre bajo un árbol, mirando hacia el mismo sitio.', 'Estaba boca abajo. Alguien no quería verla.'],
+    taza2: () => ['Una taza pequeña, de niña. Con una estrella.', 'Dos tazas. Una no es mía.', 'Leche con cacao. Fría.'],
+    vela: () => ['Una vela. Hoy es su cumpleaños.', 'Siete velas en la cinta. Una aquí.'],
     golpe3: () => ['Suena hueco.', 'La imagen tarda en volver a su sitio.', 'Perdona.'],
     golpe5: () => ['Mejor no. Es lo único que funciona en esta casa.', 'Si lo rompo, Marcos no me lo perdona.'],
     pantallaApagada: () => ['El plástico está caliente.'],
@@ -152,7 +158,7 @@ const Voz = (() => {
   }
 
   /* --- Lo que pasa en el juego --- */
-  let enfriar = 0, sesion = false, encendido = true, proximo = 40 + Math.random() * 30;
+  let enfriar = 0, revisado = false, sesion = false, encendido = true, proximo = 40 + Math.random() * 30;
   const decir = (s, prioridad) => { if (!s) return; if (!prioridad && Cuarto.hablando) return; Cuarto.decir(s); enfriar = 25; };
   const de = (k, l) => elegir(k, l);
 
@@ -185,8 +191,10 @@ const Voz = (() => {
     enfriar -= dt;
     const e = A();
     // empieza o termina la noche
+    if (!revisado) { revisado = true; Pistas.revisar(); Telefono.revisar(); }
     if (e.sesion !== sesion) {
       sesion = e.sesion;
+      Pistas.revisar(); Telefono.revisar();
       const N = Juego.noche;
       if (sesion && N) setTimeout(() => decir(N.libre ? elegir('inicioLibre', INICIO_LIBRE) : INICIO[N.cap], true), 4500);
       if (!sesion) {
@@ -211,8 +219,20 @@ const Voz = (() => {
     if (!Cuarto.hablando) decir(suelto());
   }
 
+  // algo de la mesa se ha movido sin que yo lo tocara
+  const NOMBRES = { planta: 'la planta', disquetes: 'los disquetes', taza: 'la taza', joystick: 'el joystick', cinta: 'la cinta', taza2: 'la taza pequeña' };
+  const movidoSolo = id => elegir('solo', [`Yo no he movido ${NOMBRES[id] || 'eso'}.`, `${NOMBRES[id] ? NOMBRES[id][0].toUpperCase() + NOMBRES[id].slice(1) : 'Eso'} no estaba ahí.`, 'Alguien ha tocado la mesa.']);
+
+  // leer ciertos archivos también cuenta: la tabla de morse, el deseo
+  Bus.on('ventana.abierta', v => {
+    if (v.app !== 'bloc') return;
+    const n = Archivos.ver(v.arg);
+    if (n?.nombre === 'morse.txt') Pistas.descubrir('tablaMorse');
+    if (n?.nombre === 'deseo.txt') Pistas.descubrir('deseo');
+  });
+
   return {
-    paso, tramo,
+    paso, tramo, movidoSolo, unaVez,
     // texto para un objeto o un gesto: Voz.de('taza') / Voz.mover('taza')
     tocar: id => TOCAR[id] ? elegir('t.' + id, TOCAR[id]()) : null,
     mover: id => MOVER[id] ? elegir('m.' + id, MOVER[id]()) : null,

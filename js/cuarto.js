@@ -1,11 +1,14 @@
 /* Lo que se puede tocar fuera de la pantalla: la ventana, la bombilla, la nota de Marcos, el reloj,
    el calendario, lo que hay en la mesa y el propio monitor.
-   Lo que se descubre se cuenta en subtítulos abajo, como en una cinta. La nota se puede leer de cerca.
+   Lo que se descubre se cuenta en subtítulos abajo, como en una cinta.
+   Algunas cosas se miran de cerca (la nota, el cuaderno, el teléfono): cada una es un objeto
+   { dibujar(g, ancho, alto), click(x, y) -> ¿era dentro?, tecla(e) -> ¿la usa?, rueda?(d) } que se abre con abrirCerca.
    Se dibuja en un lienzo aparte (#capa) por encima de todo, sin filtro CRT. */
 const Cuarto = (() => {
   const capa = document.getElementById('capa'), g = capa.getContext('2d');
   const sub = { texto: '', t: 0, dura: 0 };
-  let nota = null, golpes = [], joy = [], ventanaMirada = -1e9, limpio = true, agarre = null;
+  let cerca = null, golpes = [], joy = [], ventanaMirada = -1e9, limpio = true, agarre = null, ultimaBombilla = 0;
+  let susto = { espera: 600 + Math.random() * 600, pendiente: null, veces: 0 };
   const A = () => Ambiente.e;
   const cap = () => Casa.capitulo;
 
@@ -29,7 +32,10 @@ const Cuarto = (() => {
     },
     bombilla() {
       Ambiente.alternarBombilla(); Sonido.tono(2600, 0, .015, .05, 'square'); Sonido.tono(900, .03, .02, .04, 'square');
-      if (Math.random() < .6) voz(A().bombilla ? 'encender' : 'apagar');
+      Morse.bombilla(A().bombilla);
+      // si se enciende y apaga deprisa (morse), el personaje no comenta
+      const ahora = performance.now(), deprisa = ahora - ultimaBombilla < 2500; ultimaBombilla = ahora;
+      if (!deprisa && !Morse.escuchando() && Math.random() < .6) voz(A().bombilla ? 'encender' : 'apagar');
     },
     reloj() { voz('reloj'); },
     calendario() { voz('calendario'); Sonido.tono(1800, 0, .03, .015, 'sine', 900); },
@@ -43,7 +49,17 @@ const Cuarto = (() => {
       if (joy.length === 1 || joy.length === 6) voz('joystick');
     },
     teclado() { Escena.anim.teclado = performance.now(); for (let i = 0; i < 4; i++) Sonido.tono(1500 + Math.random() * 400, i * .07, .012, .03, 'square'); voz('teclado'); },
-    raton() { Sonido.tono(2400, 0, .01, .04, 'square'); Sonido.tono(2400, .09, .01, .04, 'square'); voz('raton'); },
+    raton() { Sonido.tono(2400, 0, .01, .04, 'square'); Sonido.tono(2400, .09, .01, .04, 'square'); if (Pistas.tiene('faro') && Pistas.descubrir('faros')) return; voz('raton'); },
+    dibujo() { Sonido.tono(1800, 0, .03, .015, 'sine', 900); if (Pistas.tiene('faro') && Pistas.descubrir('faros')) return; voz('dibujo'); },
+    cuaderno() { Sonido.tono(1500, 0, .05, .02, 'sine', 700); Cuaderno.abrir(); abrirCerca(Cuaderno.cerca); },
+    telefono() { Telefono.revisar(); if (Telefono.tocar()) { Sonido.tono(700, 0, .04, .03, 'square'); abrirCerca(Telefono.cerca); } if (!Casa.datos.marcas.telTocado) { Casa.datos.marcas.telTocado = 1; Pistas.descubrir('telefono'); } },
+    cinta() { Escena.anim.cinta = performance.now(); Sonido.tono(160, 0, .05, .05, 'square', 110); voz('cinta'); },
+    marco() {
+      const m = Casa.datos.marcas; m.marcoArriba = !m.marcoArriba; Casa.guardar();
+      Sonido.tono(220, 0, .06, .05, 'triangle', 160); if (m.marcoArriba) voz('marco');
+    },
+    taza2() { Escena.anim.taza2 = performance.now(); Sonido.tono(3300, 0, .05, .015, 'sine', 3100); voz('taza2'); },
+    vela() { voz('vela'); },
     monitor() {
       Ambiente.golpear(); Sonido.tono(95, 0, .09, .35, 'sine', 45); Sonido.tono(240, 0, .025, .06, 'square', 140);
       if (!Monitor.encendido) { voz('pantallaApagada'); return; }
@@ -54,12 +70,15 @@ const Cuarto = (() => {
         if (A().sesion) Ambiente.subliminal(); else voz('golpe5');
       }
     },
-    nota() { nota = { cara: 0 }; Sonido.tono(3000, 0, .03, .02, 'sine', 1800); },
+    nota() {
+      NOTA.cara = 0; abrirCerca(NOTA); Sonido.tono(3000, 0, .03, .02, 'sine', 1800);
+      if (cap() >= 7) setTimeout(() => decir(Voz.unaVez('notaE', 'Hay una línea nueva. No es la letra de Marcos. Es la de E.')), 600);
+    },
   };
   function tocar(id) { if (TOCAR[id]) { Sonido.despertar(); TOCAR[id](); } }
 
   /* --- Agarrar y mover lo que hay en la mesa (solo de lado a lado: la mesa no es más ancha) --- */
-  const AGARRABLES = ['planta', 'disquetes', 'taza', 'joystick'];
+  const AGARRABLES = ['planta', 'disquetes', 'taza', 'joystick', 'cinta', 'taza2'];
   function agarrar(id, x) {
     if (!AGARRABLES.includes(id)) return false;
     agarre = { id, x0: x, d0: Escena.sitio[id] || 0, movido: false };
@@ -95,40 +114,72 @@ const Cuarto = (() => {
     'Cuando acabes, deja la luz encendida.\nPor si vuelve.',
   ];
   const NW = 172, NH = 204;
-  function dibujarNota(k) {
-    const x0 = Math.round((capa.width - NW * k) / 2), y0 = Math.round((capa.height - NH * k) / 2);
-    g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, 0, capa.width, capa.height);
-    const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x0 + x * k, y0 + y * k, w * k, h * k); };
-    const tx = (s, x, y, c = '#3c3020', o) => Fuente.texto(g, s, x0 + x * k, y0 + y * k, c, { escala: k, ...o });
-    r(4, 5, NW, NH, 'rgba(0,0,0,.4)'); r(0, 0, NW, NH, '#f2e078'); r(0, 0, NW, 6, '#e4d060');
-    for (let y = 22; y < NH - 6; y += 12) r(6, y + 9, NW - 12, 1, '#e4cf68');
-    r(NW / 2 - 4, -2, 8, 6, '#c03028');
-    if (nota.cara === 0) {
-      tx('TECLAS', 10, 10, '#3c3020', { negrita: true }); tx('(las que uso yo)', 62, 10, '#7c6c38');
-      TECLAS.forEach(([a, b], i) => { tx(a, 10, 26 + i * 12, '#3c3020', { negrita: true }); tx(b, 72, 26 + i * 12); });
-      tx('Si la imagen tiembla: Degauss.', 10, 26 + 9 * 12 + 6);
-      tx('Si sigue: un golpe, flojo.', 10, 26 + 10 * 12 + 6);
-      tx('M.', NW - 22, NH - 20, '#3c3020', { negrita: true });
-    } else {
-      r(0, 0, NW, NH, '#ead670');
-      const l = Fuente.lineas(DETRAS[Math.min(DETRAS.length - 1, cap())], NW - 24);
-      l.forEach((s, i) => tx(s.s, 12, 40 + i * 14, '#2c2418'));
-      tx('M.', NW - 22, NH - 20, '#2c2418', { negrita: true });
-    }
-    const ayuda = 'Clic: dar la vuelta    Esc: dejarla';
-    const ka = Math.max(1, Math.round(k / 2));
-    Fuente.texto(g, ayuda, Math.round((capa.width - Fuente.ancho(ayuda) * ka) / 2), y0 + (NH + 10) * k, '#d0d0c8', { escala: ka });
-    return { x0, y0, w: NW * k, h: NH * k };
-  }
-  let zonaNota = null;
+  const NOTA = {
+    cara: 0,
+    dibujar(g, cw, ch) {
+      const k = Math.max(1, Math.floor(Math.min(ch * .82 / NH, cw * .9 / NW)));
+      const x0 = Math.round((cw - NW * k) / 2), y0 = Math.round((ch - NH * k) / 2);
+      Object.assign(this, { k, x0, y0 });
+      g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, 0, cw, ch);
+      const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x0 + x * k, y0 + y * k, w * k, h * k); };
+      const tx = (s, x, y, c = '#3c3020', o) => Fuente.texto(g, s, x0 + x * k, y0 + y * k, c, { escala: k, ...o });
+      r(4, 5, NW, NH, 'rgba(0,0,0,.4)'); r(0, 0, NW, NH, '#f2e078'); r(0, 0, NW, 6, '#e4d060');
+      for (let y = 22; y < NH - 6; y += 12) r(6, y + 9, NW - 12, 1, '#e4cf68');
+      r(NW / 2 - 4, -2, 8, 6, '#c03028');
+      if (this.cara === 0) {
+        tx('TECLAS', 10, 10, '#3c3020', { negrita: true }); tx('(las que uso yo)', 62, 10, '#7c6c38');
+        TECLAS.forEach(([a, b], i) => { tx(a, 10, 26 + i * 12, '#3c3020', { negrita: true }); tx(b, 72, 26 + i * 12); });
+        tx('Si la imagen tiembla: Degauss.', 10, 26 + 9 * 12 + 6);
+        tx('Si sigue: un golpe, flojo.', 10, 26 + 10 * 12 + 6);
+        // desde el capítulo 7 hay una línea más, con otra letra y otra tinta
+        if (cap() >= 7) tx('No fue culpa del equipo.  E.', 14, 26 + 12 * 12 + 2, '#2c4ca8');
+        tx('M.', NW - 22, NH - 20, '#3c3020', { negrita: true });
+      } else {
+        r(0, 0, NW, NH, '#ead670');
+        const l = Fuente.lineas(DETRAS[Math.min(DETRAS.length - 1, cap())], NW - 24);
+        l.forEach((s, i) => tx(s.s, 12, 40 + i * 14, '#2c2418'));
+        tx('M.', NW - 22, NH - 20, '#2c2418', { negrita: true });
+      }
+      const ayuda = 'Clic: dar la vuelta    Esc: dejarla';
+      const ka = Math.max(1, Math.round(k / 2));
+      Fuente.texto(g, ayuda, Math.round((cw - Fuente.ancho(ayuda) * ka) / 2), y0 + (NH + 10) * k, '#d0d0c8', { escala: ka });
+    },
+    click(x, y) {
+      const dentro = x >= this.x0 && y >= this.y0 && x < this.x0 + NW * this.k && y < this.y0 + NH * this.k;
+      if (dentro) { this.cara ^= 1; Sonido.tono(1400, 0, .04, .02, 'sine', 700); }
+      return dentro;
+    },
+    tecla(e) { if (e.key === 'Enter' || e.key === ' ') { this.cara ^= 1; return true; } return false; },
+  };
+  function abrirCerca(o) { cerca = o; }
+  function cerrarCerca() { cerca = null; document.getElementById('vista').focus(); }
+  const escala = () => capa.width / innerWidth;
   capa.addEventListener('pointerdown', e => {
-    if (!nota) return;
-    const d = devicePixelRatio > 1 ? Math.min(2, devicePixelRatio) : 1, x = e.clientX * d, y = e.clientY * d, z = zonaNota;
-    if (z && x >= z.x0 && y >= z.y0 && x < z.x0 + z.w && y < z.y0 + z.h) { nota.cara ^= 1; Sonido.tono(1400, 0, .04, .02, 'sine', 700); }
-    else cerrarNota();
+    if (!cerca) return;
+    const d = escala();
+    if (!cerca.click(e.clientX * d, e.clientY * d)) cerrarCerca();
   });
+  capa.addEventListener('wheel', e => { if (cerca?.rueda) { e.preventDefault(); cerca.rueda(e.deltaY); } }, { passive: false });
   capa.addEventListener('contextmenu', e => e.preventDefault());
-  function cerrarNota() { nota = null; document.getElementById('vista').focus(); }
+
+  /* --- Sustos: muy de vez en cuando, durante la sesión, algo de la mesa no está donde estaba.
+     Solo pasa mientras miras la pantalla; lo notas al volver a mirar el cuarto --- */
+  function paso(dt) {
+    if (!A().sesion || Sis.suave || agarre) return;
+    if (susto.pendiente && !UI.visible) {
+      if (susto.veces <= 2) decir(Voz.movidoSolo(susto.pendiente));
+      susto.pendiente = null;
+    }
+    if (!UI.visible) return;
+    susto.espera -= dt;
+    if (susto.espera > 0) return;
+    susto.espera = 700 + Math.random() * 900;
+    const visibles = (Escena.L.obj || []).map(o => o.id).filter(id => AGARRABLES.includes(id));
+    if (!visibles.length || Math.random() < .3) return;
+    const id = visibles[Math.floor(Math.random() * visibles.length)];
+    Escena.sitio[id] = (Escena.sitio[id] || 0) + (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 8);
+    Escena.guardarSitio(); susto.pendiente = id; susto.veces++;
+  }
 
   function medir() {
     const d = Math.min(2, devicePixelRatio || 1);
@@ -138,17 +189,15 @@ const Cuarto = (() => {
   /* --- Cada cuadro: subtítulos y nota --- */
   function cuadro(dt, L) {
     sub.t += dt;
-    const hay = nota || (sub.texto && sub.t < sub.dura);
-    capa.style.pointerEvents = nota ? 'auto' : 'none';
+    const hay = cerca || (sub.texto && sub.t < sub.dura);
+    capa.style.pointerEvents = cerca ? 'auto' : 'none';
     if (!hay) { if (!limpio) { g.clearRect(0, 0, capa.width, capa.height); limpio = true; } return; }
     limpio = false;
     g.clearRect(0, 0, capa.width, capa.height);
     g.imageSmoothingEnabled = false;
     const d = capa.width / innerWidth, k = Math.max(1, Math.round(L.P * d));
-    if (nota) {
-      const kn = Math.max(1, Math.floor(Math.min(capa.height * .82 / NH, capa.width * .9 / NW)));
-      zonaNota = dibujarNota(kn); zonaNota.x0 /= 1; return;
-    }
+    if (cerca) cerca.dibujar(g, capa.width, capa.height);
+    if (!(sub.texto && sub.t < sub.dura)) return;
     // subtítulo: se escribe letra a letra, como un rótulo de cinta
     const n = Math.min(sub.texto.length, Math.floor(sub.t * 45)), s = sub.texto.slice(0, n);
     const lin = Fuente.lineas(sub.texto, Math.floor(capa.width * .7 / k)), a = Math.min(1, (sub.dura - sub.t) * 2);
@@ -175,10 +224,17 @@ const Cuarto = (() => {
   }
 
   return {
-    tocar, decir, medir, cuadro, sobrePantalla, agarrar, arrastrar, soltar,
+    tocar, decir, medir, cuadro, sobrePantalla, agarrar, arrastrar, soltar, paso, abrirCerca,
     get arrastrando() { return !!agarre; },
     get hablando() { return !!sub.texto && sub.t < sub.dura; },
-    get notaAbierta() { return !!nota; },
-    tecla(e) { if (!nota) return false; if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (e.key === 'Escape') cerrarNota(); else nota.cara ^= 1; } return true; },
+    get notaAbierta() { return !!cerca; },
+    // con algo en la mano, las teclas son para eso
+    tecla(e) {
+      if (!cerca) return false;
+      if (e.ctrlKey || e.metaKey) return true;
+      e.preventDefault();
+      if (e.key === 'Escape') cerrarCerca(); else cerca.tecla?.(e);
+      return true;
+    },
   };
 })();
