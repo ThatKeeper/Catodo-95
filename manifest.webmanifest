@@ -1,0 +1,17 @@
+{
+  "name": "Catodo-95",
+  "short_name": "Catodo-95",
+  "description": "Cada noche, a las 02:11, el equipo se enciende solo.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#020306",
+  "theme_color": "#020306",
+  "lang": "es",
+  "icons": [
+    { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icono.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

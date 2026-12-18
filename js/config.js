@@ -13,6 +13,18 @@ const Almacen = (() => {
   };
 })();
 
+/* Qué es esto: un ordenador con ratón, una tableta o un móvil. Decide la disposición del cuarto, los controles
+   táctiles (js/movil.js) y algo de historia que solo existe en un sitio o en el otro. */
+const Dispositivo = (() => {
+  const mm = q => typeof matchMedia !== 'undefined' && matchMedia(q).matches;
+  const tactil = mm('(pointer: coarse)') && !mm('(pointer: fine)');
+  const lado = typeof screen !== 'undefined' ? Math.min(screen.width, screen.height) : 800;
+  return {
+    tactil, movil: tactil && lado < 600, tableta: tactil && lado >= 600,
+    get vertical() { return innerWidth / innerHeight < .8; },
+  };
+})();
+
 /* Controles del filtro: todos van de 0 a 100. Brillo, contraste y color son neutros en 50. */
 const CONTROLES_CRT = [
   ['curva', 'Curvatura', 'Cuánto se abomba el cristal'],
@@ -44,7 +56,7 @@ const Config = (() => {
   const base = () => ({
     filtro: true, preset: 'equilibrado', crt: { ...PRESETS_CRT.equilibrado[1] },
     tema: 'vista', fondo: 'colinas', resolucion: 512,
-    volumen: 50, sonidos: true, zumbido: false, verOcultos: false, distancia: 0,
+    volumen: 50, sonidos: true, zumbido: false, verOcultos: false, distancia: 0, calidad: 'auto',
   });
   const leido = Almacen.leer('config', {}), b = base();
   const d = { ...b, ...leido, crt: { ...b.crt, ...(leido.crt || {}) } };

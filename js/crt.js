@@ -10,7 +10,11 @@ const CRT = (() => {
     c+=(texture2D(a,uv+d*1.41).rgb+texture2D(a,uv-d*1.41).rgb)*.2969;
     c+=(texture2D(a,uv+d*3.29).rgb+texture2D(a,uv-d*3.29).rgb)*.0945;
     c+=(texture2D(a,uv+d*5.18).rgb+texture2D(a,uv-d*5.18).rgb)*.0104;gl_FragColor=vec4(c,1.);}`;
-  const FINAL = `precision highp float;
+  const FINAL = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
     uniform sampler2D img,blur,esc; uniform vec2 res,tam,vr; uniform float px,t,power,degauss,lineas,mono;
     uniform vec4 scr,sal; // centro y mitad, en píxeles de escena
     uniform float curva,lin,trama,resp,desf,ruido,parp,vin,refl,bri,con,sat; uniform vec3 tinte;
@@ -48,6 +52,9 @@ const CRT = (() => {
     }
     // el haz entre la ventana y la mesa: se ve por el polvo
     float haz(vec2 c){
+      #ifdef LIGERO
+      return 0.;
+      #endif
       float arriba=vent.y-vent.w+2.*vent.w*persiana,abajo=mesa+(tam.y-mesa)*.85;
       if(c.y<arriba||c.y>abajo)return 0.;
       float k=(c.y-arriba)/(abajo-arriba),x0=vent.x-vent.z+solD*k*(abajo-arriba)*.9,x1=x0+2.*vent.z*(1.+k*.25);
@@ -55,6 +62,11 @@ const CRT = (() => {
       return smoothstep(0.,10.,d)*smoothstep(0.,.15,k)*(1.-k*.5);
     }
     vec3 niebla(vec3 k,vec2 c,float fuerza,vec3 brillo){
+      #ifdef LIGERO
+      // versión ligera: una sola capa de ruido, sin movimiento fino
+      float m=vruido(c*.02+vec2(t*.02,0.));
+      return mix(k,amb*1.5+vec3(.035,.045,.07)+ventC*.35+brillo,clamp(bruma*(.2+.5*m)*fuerza*.4,0.,.5));
+      #endif
       float n=fbm(c*.013+vec2(t*.011,-t*.004))*.7+fbm(c*.035-vec2(t*.018,t*.006))*.3;
       n=smoothstep(.25,.75,n);
       float d=bruma*(.15+.85*n)*(.55+.45*c.y/tam.y)*fuerza;
@@ -190,7 +202,8 @@ const CRT = (() => {
     return { t, f, w, h };
   }
   function preparar() {
-    prog = { estela: programa(ESTELA), borroso: programa(BORROSO), final: programa(FINAL) };
+    // dos versiones del paso final: la completa y una ligera para equipos modestos (js/rendimiento.js)
+    prog = { estela: programa(ESTELA), borroso: programa(BORROSO), final: programa(FINAL), ligero: programa('#define LIGERO\n' + FINAL) };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -248,7 +261,7 @@ const CRT = (() => {
       const d = bor[i & 1], o = i ? bor[(i & 1) ^ 1].t : b.t, f = i < 2 ? 1 : 2;
       usa(p, d.f, d.w, d.h); liga(p, 'a', o, 0); gl.uniform2f(p.u.d, i & 1 ? 0 : f / d.w, i & 1 ? f / d.h : 0); pinta();
     }
-    p = prog.final; usa(p, null, vista.width, vista.height);
+    p = Rend.ligero ? prog.ligero : prog.final; usa(p, null, vista.width, vista.height);
     liga(p, 'img', b.t, 0); liga(p, 'blur', bor[1].t, 1); liga(p, 'esc', tex.esc, 2);
     const px = L.P * vista.width / innerWidth, s = L.scr, o = L.out, u = p.u, f = (k, v) => gl.uniform1f(u[k], v);
     gl.uniform2f(u.res, vista.width, vista.height); gl.uniform2f(u.tam, L.w, L.h); gl.uniform2f(u.vr, os.width, os.height);

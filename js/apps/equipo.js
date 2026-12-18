@@ -97,8 +97,14 @@ Apps.equipo = {
   sistema(v, x, y, w, h) {
     UI.ctx.drawImage(Iconos.g.equipo, x + 4, y + 4, 96, 96);
     UI.texto('Catodo-95', x + 118, y + 6, UI.T.texto, { negrita: true, escala: 2 });
-    [['Usuario', (JSON.parse(localStorage.getItem('catodo.cuentas') || '{}')[Almacen.cuenta]?.nombre) || 'sin cuenta'], ['Pantalla', `${Sis.VW} × ${Sis.VH}`], ['Velocidad', `${Sis.fps} cuadros por segundo`], ['Vídeo', CRT.activo ? 'WebGL' : 'Básico, sin filtro CRT'], ['Archivos', `${Archivos.hijos('c').length} en Disco (C:)`]]
+    [['Usuario', (JSON.parse(localStorage.getItem('catodo.cuentas') || '{}')[Almacen.cuenta]?.nombre) || 'sin cuenta'], ['Pantalla', `${Sis.VW} × ${Sis.VH}`], ['Equipo', Dispositivo.movil ? 'móvil' : Dispositivo.tableta ? 'tableta' : 'ordenador'], ['Vídeo', CRT.activo ? 'WebGL' : 'Básico, sin filtro CRT'], ['Archivos', `${Archivos.hijos('c').length} en Disco (C:)`]]
       .forEach(([a, b], i) => { UI.texto(a, x + 118, y + 40 + i * 15, '#606060'); UI.texto(b, x + 182, y + 40 + i * 15); });
+    // calidad: automática por defecto; baja la resolución y los efectos si el equipo va lento (js/rendimiento.js)
+    UI.grupo(x, y + 196, w, 62, 'Rendimiento');
+    [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].forEach(([k, s], i) => {
+      if (UI.opcion(v.id + 'cal' + k, x + 12 + i * 84, y + 214, s, (Config.calidad || 'auto') === k)) { Config.calidad = k; Config.guardar(); Rend.elegir(); }
+    });
+    UI.texto(`Ahora: ${Rend.nivel}, ${Math.round(Rend.escala * 100)} % de resolución, ${Rend.fps} fps${Rend.ligero ? ', filtro ligero' : ''}`, x + 12, y + 234, '#606060');
     UI.grupo(x, y + 122, w, 68, 'Empezar de cero');
     UI.parrafo('Borra tus archivos, el progreso de las noches y los ajustes. El equipo vuelve a estar como al principio.', x + 12, y + 138, w - 136);
     if (UI.boton(v.id + 'bo', x + w - 112, y + 145, 100, 21, 'Borrar todo')) Sis.mensaje('Borrar todo', 'Se perderán tus archivos, todo lo que hayas rescatado y la noche que esté a medias. ¿Continuar?', 'aviso',

@@ -31,6 +31,8 @@ Las cuentas viven en el navegador (sin servidor): cada una tiene su partida, sus
 | `index.html`, `js/entrada/` | **La entrada**: el rellano, la llave y la cadena (`portal.js`) y las cuentas (`cuentas.js`) |
 | `juego.html` | El juego. Sin sesión abierta, manda a la entrada |
 | `vercel.json`, `.vercelignore` | Publicación en Vercel: sitio estático, sin compilar. Cada cambio en `main` se publica solo |
+| `js/movil.js`, `js/rendimiento.js` | Controles táctiles, teclado del sistema y modos de cámara; calidad automática |
+| `manifest.webmanifest`, `sw.js` | Instalable como aplicación y jugable sin conexión |
 | `js/sistema.js` | Escritorio, ventanas, barra de tareas, menús, arranque, pantalla azul |
 | `js/archivos.js` | Disco virtual con volúmenes montables (se guarda en el navegador) |
 | `js/ui.js` | Botones, casillas, deslizadores y los temas |
@@ -56,6 +58,22 @@ Casi todo se puede tocar con el ratón: la ventana (mirar fuera, y otra vez para
 ## «Enfrente» (la trama del cuarto)
 
 Corre en paralelo a la campaña y nunca la bloquea. A partir del capítulo 1 aparecen en D: las **cintas de E.** (`.avi`): se ven en el Reproductor con mandos de vídeo, y cada una esconde algo (un fotograma suelto, una frase al revés o algo que solo se ve a cámara lenta). Desde el capítulo 2 hay un **teléfono** con contestador en la mesa; desde el 4, la **ventana de enfrente** habla en morse, y más tarde se le puede contestar con la bombilla. Todo lo que se descubre lo apunta el personaje en su **cuaderno**, que también da pistas si algo lleva varias noches sin resolverse. Algunos archivos rescatados se pueden **copiar al ordenador de verdad** (clic derecho en C:): un WAV con texto en el espectrograma, un BMP con un mensaje en sus bits, textos y el cuaderno. Hay extras en fechas reales (las 02:11, el 11 de abril, el 2 de septiembre, la luna llena) y un **foro en línea** al que se llega con el QR de la Carta de ajuste. Diseño completo en `docs/PROPUESTA_ARG.md`.
+
+## Móvil y tableta
+
+El juego se adapta solo al dispositivo:
+
+- **De pie** (móvil o tableta en vertical), la ventana, la bombilla, el reloj, la nota y el calendario van encima del monitor, y la mesa se reparte en dos filas debajo.
+- **Pantalla y Cuarto**: en el móvil apaisado la cámara se acerca hasta que el monitor llena la vista (para usar el escritorio); el botón del monitor/cuarto cambia entre los dos. En el móvil, tocar el monitor desde el Cuarto acerca la cámara.
+- **Gestos**: tocar es clic, dos toques es doble clic, **mantener pulsado es clic derecho**. Agitar el móvil es dar un golpe al monitor.
+- **Teclado**: el botón del teclado (o tocar un programa donde se escribe) abre el teclado del sistema, con una fila de teclas que le faltan: Esc, flechas, Supr, F2 e Intro.
+- **Vibración** cuando suena el teléfono y con los golpes. Pantalla completa con su botón; se puede añadir a la pantalla de inicio como una aplicación y funciona sin conexión con lo último que se cargó.
+
+Hay historia que solo existe en un sitio: en el **móvil y la tableta**, el personaje tiene su móvil en la mesa y le escribe un número oculto; y quedan huellas en el cristal del monitor (algunas no son tuyas). En el **ordenador**, el teclado de la mesa a veces teclea solo.
+
+## Rendimiento
+
+En *Este equipo > Sistema > Rendimiento*: Automática (por defecto), Alta, Media o Baja. En automático, el juego mide su velocidad y, si va lenta, baja la resolución del lienzo, usa un filtro más ligero (sin la bruma en capas ni el haz de luz) y, en el último escalón, pinta a 30 fotogramas. La pared y la mesa se pintan una sola vez y se reutilizan, y nunca se pinta a más de 60 fotogramas por segundo.
 
 ## Pruebas
 

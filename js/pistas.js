@@ -40,6 +40,11 @@ const Pistas = (() => {
     foro412: ['El hilo 412 del foro, en línea. Hay más gente con la sesión 412.', 'No soy el único.'],
     libro: ['He firmado en el libro de visitas de la página de E.', null],
     deseo: ['2 de septiembre. Ada pidió un deseo. Está en deseo.txt.', null],
+    // solo en el móvil y la tableta
+    sms: ['Me escribe un número oculto. Sabe dónde vivo. No se le puede contestar.', 'Un número que no tengo guardado.'],
+    huellas: ['Huellas en el cristal del monitor. Pequeñas. No son mías.', null],
+    // solo en el ordenador
+    teclasAda: ['El teclado escribió A, D, A solo. Lo repetí. En la pantalla salió un instante: OTRA VEZ.', 'Otra vez.'],
   };
 
   /* La cadena: [id, desde capítulo, pide, duda a las 3 noches, duda a las 6] */

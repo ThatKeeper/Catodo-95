@@ -2,7 +2,11 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>Catodo-95</title>
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="img/icono-32.png">
@@ -18,6 +22,10 @@
   <canvas id="vista" tabindex="0" aria-label="Monitor antiguo con el escritorio Catodo-95, en una habitación"></canvas>
   <!-- Subtítulos y la nota de Marcos vista de cerca: van encima del filtro CRT -->
   <canvas id="capa" aria-hidden="true"></canvas>
+  <!-- Móvil y tableta (js/movil.js): botones propios, el campo que recibe el teclado del sistema y las teclas que le faltan -->
+  <div id="hud" hidden></div>
+  <input id="teclado-juego" aria-label="Escribir en el equipo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <div id="teclas-extra" hidden></div>
 
   <!-- Botones físicos del monitor: el dibujo lo hace escena.js, aquí solo está la zona que se pulsa -->
   <button class="fisico" id="b-filtro" aria-label="Activar o quitar el filtro CRT" title="Activar o quitar el filtro CRT"></button>
@@ -31,6 +39,7 @@
   <script src="js/fondos.js"></script>
   <script src="js/fondos_hallados.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/rendimiento.js"></script>
   <script src="js/sonido.js"></script>
   <script src="js/nucleo/bus.js"></script>
   <script src="js/archivos.js"></script>
@@ -74,6 +83,8 @@
   <script src="js/cintas.js"></script>
   <script src="js/exportar.js"></script>
   <script src="js/crt.js"></script>
+  <script src="js/movil.js"></script>
   <script src="js/main.js"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });</script>
 </body>
 </html>

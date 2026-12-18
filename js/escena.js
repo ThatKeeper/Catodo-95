@@ -45,6 +45,18 @@ const Escena = (() => {
     L.nota = hueco >= 78 ? { x: cx - 30 + (hueco >= 120 ? 8 : 0), y: wy + (hueco >= 120 ? 48 : 40), w: 60, h: 64, pared: true }
       : { x: Math.max(der - 34, der + hueco - 66), y: wy + 40, w: 60, h: 64, pared: true };
     L.cal = hueco >= 96 && L.nota.pared && L.nota.y + 64 + 64 < L.mesa - 66 ? { x: cx - 22 + (hueco >= 120 ? 8 : 0), y: L.nota.y + 78, w: 44, h: 52 } : null;
+    // En vertical (móvil o tableta de pie) no hay pared a los lados: la ventana, la bombilla, el reloj, la nota
+    // y el calendario van encima del monitor, y la mesa se reparte en dos filas por debajo
+    L.vertical = Dispositivo.vertical;
+    if (L.vertical && oy > 90) {
+      const alto = oy - 30;
+      L.ven = { x: 14, y: 14, w: Math.max(64, Math.min(Math.round(w * .4), 170)), h: Math.max(48, Math.min(alto - 14, 200)) };
+      L.bomb = { x: Math.round(w * .52), y: Math.min(40, alto * .3) + 10 };
+      L.reloj = { x: w - 22, y: 22 };
+      L.nota = { x: w - 72, y: Math.min(44, alto - 66), w: 60, h: 64, pared: true };
+      L.cal = alto > 120 && L.nota.x - 54 > L.ven.x + L.ven.w + 30 ? { x: L.nota.x - 54, y: L.nota.y + 8, w: 44, h: 52 } : null;
+      L.der = w; L.hueco = 0;
+    }
     return L;
   }
 
@@ -271,7 +283,7 @@ const Escena = (() => {
   // x de una cosa movida, sin salirse de su lado de la mesa
   function pos(id, x, ancho, lado, asoma) {
     const tapa = asoma ? Math.round(ancho * .6) : 0;
-    const min = lado === 'izq' ? 3 : L.der + 3 - tapa, max = lado === 'izq' ? L.out.x - ancho - 3 + tapa : L.w - ancho - 3;
+    const min = L.vertical ? 3 : lado === 'izq' ? 3 : L.der + 3 - tapa, max = L.vertical ? L.w - ancho - 3 : lado === 'izq' ? L.out.x - ancho - 3 + tapa : L.w - ancho - 3;
     const xx = Math.round(Math.max(min, Math.min(Math.max(min, max), x + (sitio[id] || 0))));
     sitio[id] = xx - x;
     return xx;
@@ -449,7 +461,8 @@ const Escena = (() => {
   ];
   function teclado(t) {
     const top = L.out.y + L.out.h + L.pie + 6, sitioAbajo = L.h - top;
-    if (sitioAbajo < 16) return;
+    // el teclado y el ratón son cosa del ordenador: en el móvil y la tableta no están
+    if (sitioAbajo < 16 || Dispositivo.tactil || L.vertical) return;
     const kw = Math.round(Math.min(L.out.w * .6, 300)), x0 = (L.w - kw) >> 1, fila = 7, kh = fila * 5 + 8;
     const pulsadas = (typeof UI !== 'undefined' && UI.mantenidas) || new Set(), sac = t0('teclado');
     sombra(L.w / 2, top + kh + 1, kw / 2 + 2, 3, 0);
@@ -460,7 +473,8 @@ const Escena = (() => {
       const y = top + 4 + j * fila, m = Math.round((kh - 4 - j * fila) * .12) + 4, ancho = kw - m * 2, u = ancho / f.reduce((s, k) => s + (k[1] || 1), 0);
       let x = x0 + m;
       f.forEach(([k, n = 1], i) => {
-        const w = Math.max(2, Math.round(u * n) - 1), abajo = pulsadas.has(k) || (sac < .35 && hash(j * 17 + i + Math.floor(sac * 12)) > .85);
+        const fan = t0('fantasma'), sola = fan < 1.4 ? ['a', 'd', 'a'][Math.min(2, Math.floor(fan / .45))] : null;
+        const w = Math.max(2, Math.round(u * n) - 1), abajo = pulsadas.has(k) || k === sola || (sac < .35 && hash(j * 17 + i + Math.floor(sac * 12)) > .85);
         r(x, y + 1, w, fila - 1, '#8c846c');
         r(x, y + (abajo ? 1 : 0), w, fila - 2, abajo ? '#bab098' : '#e8e0c8');
         if (!abajo) r(x, y, w, 1, '#fffaf0');
@@ -483,6 +497,33 @@ const Escena = (() => {
     objeto('raton', px, top, pw, ph);
   }
 
+  // La pared y la mesa: lo que no se mueve nunca. Se pinta una vez por tamaño de ventana
+  let cacheFondo = null, claveFondo = '';
+  function fondo(w, h, mesa) {
+    const k = w + 'x' + h + ':' + mesa;
+    if (k === claveFondo) return cacheFondo;
+    claveFondo = k; cacheFondo ||= document.createElement('canvas');
+    cacheFondo.width = w; cacheFondo.height = h;
+    const f = cacheFondo.getContext('2d'), q = (x, y, ww, hh, c) => { f.fillStyle = c; f.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
+    q(0, 0, w, mesa, '#55757a');
+    for (let x = (w >> 1) % 24 - 24; x < w; x += 24) { q(x, 0, 10, mesa, '#4e6d73'); q(x + 12, 0, 1, mesa, '#6a8a8c'); q(x + 21, 0, 1, mesa, '#6a8a8c'); }
+    // manchas de humedad en la pared, arriba
+    for (let i = 0; i < 6; i++) { const mx = hash(i + 2) * w, my = hash(i + 8) * mesa * .3, mr = 10 + hash(i + 4) * 22; for (let j = 0; j < mr; j += 2) q(mx - mr + j, my + j * .4, (mr - j) * 2, 2, 'rgba(40,52,44,.05)'); }
+    q(0, mesa - 9, w, 8, '#dcd0b0'); q(0, mesa - 9, w, 1, '#f4ecd0'); q(0, mesa - 3, w, 2, '#a89c80');
+    q(0, mesa, w, h - mesa, '#8c5c38'); q(0, mesa - 1, w, 2, '#c08850');
+    for (let y = mesa + 3, i = 0; y < h; y += 3 + (i % 3), i++) for (let x = (i * 53) % 90 - 90; x < w; x += 90 + (i % 4) * 17) q(x, y, 46 + (i * 31) % 40, 1, i % 2 ? '#7c4e2e' : '#9c6a42');
+    return cacheFondo;
+  }
+  // el móvil del personaje, boca arriba en la mesa (solo en pantallas táctiles). Se enciende si hay mensajes
+  function movil(x0, y, t) {
+    const x = pos('movil', x0, 30, 'der', true), nuevos = typeof Cuarto !== 'undefined' ? Cuarto.smsNuevos : 0;
+    sombra(x + 15, y, 16, 2, 0);
+    r(x, y - 4, 30, 4, '#1c1c22'); r(x, y - 4, 30, 1, '#3c3c48');
+    for (let j = 0; j < 12; j++) { const m = Math.round((11 - j) * .2); r(x + m, y - 16 + j, 30 - m * 2, 1, j ? '#101014' : '#2c2c34'); }
+    if (nuevos) { const k = .6 + .4 * Math.sin(t * 3); r(x + 4, y - 14, 22, 8, `rgba(60,${150 + k * 60 | 0},220,1)`); r(x + 6, y - 12, 12, 1, '#e8f4ff'); r(x + 6, y - 10, 8, 1, '#c0e0f8'); luz(x + 4, y - 14, 22, 8); }
+    else r(x + 4, y - 14, 22, 8, '#16161c');
+    objeto('movil', x - 2, y - 20, 34, 22);
+  }
   // Reparte las cosas de un lado de la mesa: entra lo que cabe, por prioridad, y se colocan en su orden
   function repartir(cosas, x0, x1, lado) {
     let libre = x1 - x0;
@@ -497,33 +538,34 @@ const Escena = (() => {
   }
   function dibujar(est) {
     const { w, h, out, scr, bot, pie, mesa } = L, A = est.A, t = est.t;
-    lienzo.width = w; lienzo.height = h; L.obj = []; luces = [];
-    // pared de papel a rayas y mesa
-    r(0, 0, w, mesa, '#55757a');
-    for (let x = (w >> 1) % 24 - 24; x < w; x += 24) { r(x, 0, 10, mesa, '#4e6d73'); r(x + 12, 0, 1, mesa, '#6a8a8c'); r(x + 21, 0, 1, mesa, '#6a8a8c'); }
-    // manchas de humedad en la pared, arriba
-    for (let i = 0; i < 6; i++) { const mx = hash(i + 2) * w, my = hash(i + 8) * mesa * .3, mr = 10 + hash(i + 4) * 22; for (let j = 0; j < mr; j += 2) r(mx - mr + j, my + j * .4, (mr - j) * 2, 2, 'rgba(40,52,44,.05)'); }
-    r(0, mesa - 9, w, 8, '#dcd0b0'); r(0, mesa - 9, w, 1, '#f4ecd0'); r(0, mesa - 3, w, 2, '#a89c80');
-    r(0, mesa, w, h - mesa, '#8c5c38'); r(0, mesa - 1, w, 2, '#c08850');
-    for (let y = mesa + 3, i = 0; y < h; y += 3 + (i % 3), i++) for (let x = (i * 53) % 90 - 90; x < w; x += 90 + (i % 4) * 17) r(x, y, 46 + (i * 31) % 40, 1, i % 2 ? '#7c4e2e' : '#9c6a42');
+    if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+    L.obj = []; luces = [];
+    // la pared y la mesa no cambian: se pintan una vez y se copian (ahorra mucho en equipos lentos)
+    g.globalCompositeOperation = 'copy'; g.drawImage(fondo(w, h, mesa), 0, 0); g.globalCompositeOperation = 'source-over';
     ventana(A, t, est.encendido);
     reloj(A, t); calendario();
     nota();
     dibujo();
-    // la mesa: a cada lado, lo que quepa, por orden de importancia (el cuaderno y el teléfono, siempre)
-    const piso = Math.min(h - 5, out.y + out.h + pie - 4), der = out.x + out.w, cap = Casa.capitulo;
+    // la mesa: a cada lado, lo que quepa, por orden de importancia (el cuaderno y el teléfono, siempre).
+    // En vertical, dos filas debajo del monitor: lo de la izquierda delante y lo de la derecha detrás
+    const bajo = out.y + out.h + pie, libre = h - bajo - (Dispositivo.tactil && L.vertical ? Math.ceil(64 / L.P) : 0), filas = L.vertical && libre > 130; // abajo van los botones táctiles
+    const piso = filas ? bajo + Math.round(libre * .42) : Math.min(h - 5, bajo - 4), piso2 = filas ? Math.min(h - 8, piso + Math.round(libre * .38)) : piso;
+    const der = out.x + out.w, cap = Casa.capitulo;
+    const izq = filas ? [4, w - 4] : [4, out.x - 4], dch = filas ? [4, w - 4] : [der + 4, w - 4];
     repartir([
       { id: 'planta', ancho: 44, prio: 1, fn: x => planta(x + 22, piso - 4, A) },
       { id: 'cuaderno', ancho: 40, prio: 0, fn: x => cuaderno(x, piso), esencial: true },
       { id: 'cinta', ancho: 38, prio: 3, si: cap >= 5, fn: x => cintaVHS(x, piso) },
       { id: 'disquetes', ancho: 48, prio: 2, fn: x => disquetes(x, piso) },
-    ], 4, out.x - 4, 'izq');
+    ], izq[0], izq[1], 'izq');
     repartir([
-      { id: 'telefono', ancho: 44, prio: 0, si: cap >= 2 || Casa.datos.marcas.telefono, fn: x => telefono(x, piso, t), esencial: true },
-      { id: 'joystick', ancho: 54, prio: 2, fn: x => joystick(x + 2, piso) },
-      { id: 'taza', ancho: 36, prio: 1, fn: x => taza(x, piso - 8, A, t) },
-      { id: 'taza2', ancho: 22, prio: 3, si: cap >= 8, fn: x => taza2(x, piso - 6) },
-    ], der + 4, w - 4, 'der');
+      { id: 'telefono', ancho: 44, prio: 0, si: cap >= 2 || Casa.datos.marcas.telefono, fn: x => telefono(x, piso2, t), esencial: true },
+      // solo en pantallas táctiles: el móvil del personaje, con mensajes de un número que no tiene guardado
+      { id: 'movil', ancho: 30, prio: 0, si: Dispositivo.tactil, fn: x => movil(x, piso2, t), esencial: true },
+      { id: 'joystick', ancho: 54, prio: 2, fn: x => joystick(x + 2, piso2) },
+      { id: 'taza', ancho: 36, prio: 1, fn: x => taza(x, piso2 - 8, A, t) },
+      { id: 'taza2', ancho: 22, prio: 3, si: cap >= 8, fn: x => taza2(x, piso2 - 6) },
+    ], dch[0], dch[1], 'der');
     bombilla(A);
     teclado(t);
     // pie del monitor
@@ -570,9 +612,9 @@ const Escena = (() => {
   }
   // mientras algo se mueve en la mesa hay que redibujar más a menudo
   function claveAnim(A, t) {
-    const mov = ['planta', 'disquete', 'joystick', 'taza', 'teclado', 'cinta', 'taza2'].some(k => t0(k) < 3) || (humea(A) && L.out.x > 130) || agarrado;
+    const mov = ['planta', 'disquete', 'joystick', 'taza', 'teclado', 'cinta', 'taza2', 'fantasma'].some(k => t0(k) < 3) || (typeof Cuarto !== 'undefined' && Cuarto.smsNuevos) || (humea(A) && L.out.x > 130) || agarrado;
     // el teclado y el ratón siguen lo que hago, si se ven
-    const delante = L.h - (L.out.y + L.out.h + L.pie + 6) >= 16 ? [Math.round(UI.mx / 6), Math.round(UI.my / 6), UI.abajo, [...UI.mantenidas].join('')].join() : '';
+    const delante = !Dispositivo.tactil && !L.vertical && L.h - (L.out.y + L.out.h + L.pie + 6) >= 16 ? [Math.round(UI.mx / 6), Math.round(UI.my / 6), UI.abajo, [...UI.mantenidas].join('')].join() : '';
     const M = Casa.datos.marcas, tel = typeof Telefono !== 'undefined' ? [Telefono.sonando && Math.floor(t * 18), Telefono.pendientes && Math.floor(t * 2) % 2].join() : '';
     const enfrente = [A.morse, A.timbreEnfrente, A.enfrenteNoche, Pistas.apagadaEnfrente(), Casa.capitulo, M.marcoArriba, Pistas.dudas().length, Fechas.cumple() && Math.floor(t * 8)].join();
     return (mov ? Math.floor(t * 12) : 0) + delante + (agarrado ? sitio[agarrado] : '') + tel + enfrente + JSON.stringify(sitio);

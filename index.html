@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Catodo-95 · Llegar a casa</title>
   <meta name="description" content="Catodo-95: cada noche, a las 02:11, el equipo se enciende solo.">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -11,6 +11,9 @@
   <link rel="apple-touch-icon" href="img/icono-180.png">
   <meta name="theme-color" content="#020306">
   <link rel="stylesheet" href="css/entrada.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
   <!-- La entrada: el rellano, la puerta 412 y tus llaves (js/entrada/portal.js) -->
@@ -20,5 +23,6 @@
   <script src="js/fuente.js"></script>
   <script src="js/entrada/cuentas.js"></script>
   <script src="js/entrada/portal.js"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });</script>
 </body>
 </html>

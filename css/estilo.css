@@ -38,3 +38,88 @@ html, body {
   outline: 2px solid #1b5fd0;
   outline-offset: 2px;
 }
+
+/* Que el navegador del móvil no haga lo suyo: ni zoom con dos toques, ni rebote, ni seleccionar texto */
+html, body {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Móvil y tableta: los botones propios (js/movil.js), en pixel art */
+#hud {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 3;
+}
+#hud.vertical {
+  top: auto;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  right: 50%;
+  transform: translateX(50%);
+  flex-direction: row;
+}
+#hud button, #teclas-extra button {
+  border: 2px solid #8c846c;
+  border-radius: 0;
+  background: rgba(20, 24, 28, .72);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .15), inset -2px -2px 0 rgba(0, 0, 0, .4);
+  color: #e8e0c8;
+  touch-action: manipulation;
+}
+#hud button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#hud canvas {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+#hud button:active, #teclas-extra button:active {
+  background: rgba(60, 184, 216, .5);
+}
+
+/* El campo que recibe el teclado del sistema: existe, pero no se ve */
+#teclado-juego {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  font-size: 16px; /* así el móvil no se acerca al escribir */
+}
+
+/* Las teclas que el teclado del móvil no tiene, justo encima de él */
+#teclas-extra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(8, 10, 14, .9);
+  border-top: 2px solid #4c4838;
+  z-index: 4;
+}
+#teclas-extra[hidden], #hud[hidden] {
+  display: none;
+}
+#teclas-extra button {
+  flex: 1;
+  height: 36px;
+  font: bold 14px/1 monospace;
+}

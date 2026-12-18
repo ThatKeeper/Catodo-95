@@ -109,7 +109,7 @@ const Telefono = (() => {
     if (sonando) {
       sonando.t += dt;
       const fase = sonando.t % 4;
-      if (fase < dt) { Sonido.tono(1300, 0, .9, .05, 'square', 1250); Sonido.tono(1600, .05, .85, .03, 'square', 1550); }
+      if (fase < dt) { Sonido.tono(1300, 0, .9, .05, 'square', 1250); Sonido.tono(1600, .05, .85, .03, 'square', 1550); Cuarto.vibrar([300, 120, 300]); }
       if (sonando.t > 16) { cinta().push({ id: sonando.tipo, oido: false }); sonando = null; Casa.guardar(); }
     }
     if (llamada) {

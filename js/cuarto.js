@@ -60,6 +60,8 @@ const Cuarto = (() => {
     },
     taza2() { Escena.anim.taza2 = performance.now(); Sonido.tono(3300, 0, .05, .015, 'sine', 3100); voz('taza2'); },
     vela() { voz('vela'); },
+    // solo en pantallas táctiles: el móvil del personaje
+    movil() { Sonido.tono(1900, 0, .03, .03, 'sine', 2400); abrirCerca(SMS); vibrar(15); if (!Casa.datos.marcas.smsVisto) { Casa.datos.marcas.smsVisto = 1; Pistas.descubrir('sms'); } },
     monitor() {
       Ambiente.golpear(); Sonido.tono(95, 0, .09, .35, 'sine', 45); Sonido.tono(240, 0, .025, .06, 'square', 140);
       if (!Monitor.encendido) { voz('pantallaApagada'); return; }
@@ -164,7 +166,78 @@ const Cuarto = (() => {
 
   /* --- Sustos: muy de vez en cuando, durante la sesión, algo de la mesa no está donde estaba.
      Solo pasa mientras miras la pantalla; lo notas al volver a mirar el cuarto --- */
+  /* --- Solo en el móvil y la tableta: mensajes de un número oculto (es E., desde enfrente) --- */
+  const MENSAJES = [
+    [0, '¿Ya te has instalado?'], [1, 'No hace falta que contestes. Este número no recibe.'], [2, 'La bombilla del techo zumba. Siempre lo hizo.'],
+    [3, 'Si ves un faro en algún sitio, apúntalo.'], [4, 'Desde aquí se ve tu ventana.'], [5, 'No mires la cámara 3. Bueno, mírala.'],
+    [6, 'Ella jugaba con la persiana bajada.'], [7, 'La cinta sin etiqueta la grabé yo. Perdona.'], [8, 'Llámame a su hora. Ya sabes cuál.'],
+    ['enfrente', 'Gracias. Ya puedo dormir. E.'],
+  ];
+  const smsDisponibles = () => MENSAJES.filter(([c]) => c === 'enfrente' ? Pistas.tiene('enfrente') : Casa.capitulo >= c);
+  const SMS = {
+    dibujar(g, cw, ch) {
+      const W = 150, H = 230, k = Math.max(1, Math.floor(Math.min(ch * .86 / H, cw * .9 / W))), x0 = Math.round((cw - W * k) / 2), y0 = Math.round((ch - H * k) / 2);
+      Object.assign(this, { k, x0, y0 });
+      const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x0 + x * k, y0 + y * k, w * k, h * k); };
+      const tx = (t, x, y, c, o) => Fuente.texto(g, t, x0 + x * k, y0 + y * k, c, { escala: k, ...o });
+      g.fillStyle = 'rgba(0,0,0,.66)'; g.fillRect(0, 0, cw, ch);
+      r(3, 4, W, H, 'rgba(0,0,0,.4)'); r(0, 0, W, H, '#16161c'); r(6, 14, W - 12, H - 30, '#0c1420'); r(W / 2 - 12, 6, 24, 2, '#2c2c34');
+      const d = new Date(); tx(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, 10, 17, '#8ca0b8');
+      tx('Número oculto', 46, 17, '#e8f0f8', { negrita: true }); r(6, 27, W - 12, 1, '#1c2c3c');
+      const l = smsDisponibles(); let y = 34;
+      // los más nuevos abajo: si no caben, se ven los últimos
+      const bloques = l.map(([, t]) => Fuente.lineas(t, W - 40)), alto = b => b.length * 10 + 8;
+      let desde = 0, total = bloques.reduce((a, b) => a + alto(b) + 4, 0);
+      while (total > H - 60 && desde < bloques.length - 1) { total -= alto(bloques[desde]) + 4; desde++; }
+      bloques.slice(desde).forEach(b => { const bw = Math.max(...b.map(q => Fuente.ancho(q.s))) + 10; r(10, y, bw, alto(b), '#24364c'); b.forEach((q, i) => tx(q.s, 15, y + 4 + i * 10, '#e0ecf8')); y += alto(b) + 4; });
+      r(6, H - 26, W - 12, 12, '#141c28'); tx('No se puede responder.', 12, H - 24, '#5c6c80');
+      Casa.datos.marcas.smsLeidos = l.length;
+      const ka = Math.max(1, Math.round(k / 2)), ayuda = 'Toca fuera para dejarlo';
+      Fuente.texto(g, ayuda, Math.round((cw - Fuente.ancho(ayuda) * ka) / 2), y0 + (H + 8) * k, '#d0d0c8', { escala: ka });
+    },
+    click(x, y) { return x >= this.x0 && y >= this.y0 && x < this.x0 + 150 * this.k && y < this.y0 + 230 * this.k; },
+  };
+
+  /* --- Solo en táctil: las huellas en el cristal. Y una noche, unas que no son tuyas --- */
+  let huellas = [], ninaHecha = false, firmaCapa = '';
+  function huella(vx, vy, nina) { huellas.push({ vx, vy, t: performance.now(), nina, r: Math.random() * 6 }); if (huellas.length > 14) huellas.shift(); }
+  function dibujarHuellas(L) {
+    if (!huellas.length) return;
+    const d = capa.width / innerWidth, s = L.scr, noche = Ambiente.e.noche ? 1 : .55, apagada = !Monitor.encendido ? 1.6 : 1;
+    for (const h of huellas) {
+      const x = (s.x + h.vx / Sis.VW * s.w) * L.P * d, y = (s.y + h.vy / Sis.VH * s.h) * L.P * d, rad = (h.nina ? 5 : 8) * L.P * d * (Dispositivo.movil ? .8 : 1);
+      const a = (h.nina ? .1 : .045) * noche * apagada;
+      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(230,236,240,${a})`; g.lineWidth = Math.max(1, d * .8); g.beginPath(); g.ellipse(x, y, rad * (1 - i * .2), rad * 1.3 * (1 - i * .2), h.r * .1, 0, Math.PI * 2); g.stroke(); }
+    }
+  }
+
+  /* --- Solo en el ordenador: el teclado teclea solo. Si repites lo que escribió, contesta --- */
+  let fantasma = { espera: 400 + Math.random() * 400, hasta: 0, escrito: '' };
+  function teclaReal(k) {
+    if (!fantasma.hasta || performance.now() > fantasma.hasta || k.length !== 1) return;
+    fantasma.escrito = (fantasma.escrito + k.toLowerCase()).slice(-3);
+    if (fantasma.escrito === 'ada') { fantasma.hasta = 0; Ambiente.subliminal('OTRA VEZ'); Pistas.descubrir('teclasAda'); }
+  }
+  const vibrar = p => { if (Dispositivo.tactil && navigator.vibrate) try { navigator.vibrate(p); } catch { } };
+
   function paso(dt) {
+    const e = A();
+    // el teclado fantasma (PC) y las huellas pequeñas (táctil): solo de noche, en la sesión, y casi nunca
+    if (e.sesion && !Sis.suave) {
+      if (!Dispositivo.tactil && Casa.capitulo >= 2 && (fantasma.espera -= dt) < 0) {
+        fantasma.espera = 500 + Math.random() * 700; fantasma.hasta = performance.now() + 15000; fantasma.escrito = '';
+        Escena.anim.fantasma = performance.now();
+        [0, .45, .9].forEach(t => Sonido.tono(1500 + Math.random() * 300, t, .012, .04, 'square'));
+        setTimeout(() => decir(Voz.unaVez('fantasma', 'El teclado ha sonado solo. Tres teclas: A, D, A.') || ''), 1300);
+      }
+      if (Dispositivo.tactil && Casa.capitulo >= 3 && !ninaHecha && Casa.datos.marcas.huellasNina !== Casa.datos.noches && Math.random() < dt * .002) {
+        ninaHecha = true; Casa.datos.marcas.huellasNina = Casa.datos.noches;
+        [[230, 330], [252, 334], [276, 331], [298, 336]].forEach(([x, y]) => huella(x, y, true));
+        vibrar([30, 80, 30]);
+        setTimeout(() => { decir('Esas huellas en el cristal no son mías. Son más pequeñas.'); Pistas.descubrir('huellas'); }, 1500);
+      }
+    }
+    if (!e.sesion) ninaHecha = false;
     if (!A().sesion || Sis.suave || agarre) return;
     if (susto.pendiente && !UI.visible) {
       if (susto.veces <= 2) decir(Voz.movidoSolo(susto.pendiente));
@@ -189,13 +262,18 @@ const Cuarto = (() => {
   /* --- Cada cuadro: subtítulos y nota --- */
   function cuadro(dt, L) {
     sub.t += dt;
-    const hay = cerca || (sub.texto && sub.t < sub.dura);
+    const hay = cerca || (sub.texto && sub.t < sub.dura) || huellas.length;
     capa.style.pointerEvents = cerca ? 'auto' : 'none';
     if (!hay) { if (!limpio) { g.clearRect(0, 0, capa.width, capa.height); limpio = true; } return; }
+    // si solo hay huellas y nada ha cambiado, no hace falta repintar la capa
+    const firma = !cerca && !(sub.texto && sub.t < sub.dura) ? [huellas.length, L.P, L.scr.x, L.scr.y, L.scr.w, capa.width, Ambiente.e.noche, Monitor.encendido].join() : '';
+    if (firma && firma === firmaCapa) return;
+    firmaCapa = firma;
     limpio = false;
     g.clearRect(0, 0, capa.width, capa.height);
     g.imageSmoothingEnabled = false;
-    const d = capa.width / innerWidth, k = Math.max(1, Math.round(L.P * d));
+    const d = capa.width / innerWidth, k = Math.max(1, Math.round(Math.max(L.P, Dispositivo.tactil ? 1.6 : 1) * d));
+    dibujarHuellas(L);
     if (cerca) cerca.dibujar(g, capa.width, capa.height);
     if (!(sub.texto && sub.t < sub.dura)) return;
     // subtítulo: se escribe letra a letra, como un rótulo de cinta
@@ -224,7 +302,8 @@ const Cuarto = (() => {
   }
 
   return {
-    tocar, decir, medir, cuadro, sobrePantalla, agarrar, arrastrar, soltar, paso, abrirCerca,
+    tocar, decir, medir, cuadro, sobrePantalla, agarrar, arrastrar, soltar, paso, abrirCerca, huella, teclaReal, vibrar,
+    get smsNuevos() { return Dispositivo.tactil ? Math.max(0, smsDisponibles().length - (Casa.datos.marcas.smsLeidos || 0)) : 0; },
     get arrastrando() { return !!agarre; },
     get hablando() { return !!sub.texto && sub.t < sub.dura; },
     get notaAbierta() { return !!cerca; },

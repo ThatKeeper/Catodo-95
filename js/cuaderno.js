@@ -22,6 +22,9 @@ const Cuaderno = (() => {
     ['camara', 'En la cámara de la calle se ve que la luz es del piso de enfrente. Nadie entra ni sale.'],
     ['muda', 'Alguien llama a las 02:11 y no habla.'],
     ['cinta4', 'Alguien grabó esta casa desde la calle. Desde enfrente.'],
+    ['sms', 'Un número oculto me escribe. Sabe cosas de la casa que solo sabría alguien que vivió aquí.'],
+    ['huellas', 'Alguien pequeño ha tocado la pantalla. Por dentro o por fuera, no lo sé.'],
+    ['teclasAda', 'El teclado escribe su nombre cuando nadie lo toca. Si contesto, pide otra partida.'],
   ];
   function loQueSe() {
     const l = [BASE[Voz.tramo()]];
@@ -113,5 +116,5 @@ const Cuaderno = (() => {
       return true;
     },
   };
-  return { cerca, completo, abrir(p) { if (p) pagina = p; scroll = 0; } };
+  return { cerca, completo, abrir(p) { if (p) pagina = p; scroll = 0; }, get escribiendo() { return pagina === 'notas'; } };
 })();

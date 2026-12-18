@@ -116,7 +116,7 @@ Apps.guia = {
     const i = pasada ? e.ver : iVivo, ultimo = vivo ? iVivo : pags.length - 1, by = y + h - 26;
     if (UI.boton(v.id + 'at', x + 8, by, 20, 21, '<', { off: i <= 0, ayuda: 'El paso anterior' })) { e.ver = Math.max(0, i - 1); Sonido.clic(); }
     if (UI.boton(v.id + 'ad', x + 30, by, 20, 21, '>', { off: i < 0 || i >= ultimo, ayuda: 'El paso siguiente' })) { e.ver = i + 1 >= ultimo && vivo ? null : i + 1; Sonido.clic(); }
-    const k = pasada ? pag.k : kVivo, etiqueta = k === 'fin' ? 'despedida' : `paso ${+k + 1} de 9`;
+    const k = pasada ? pag.k : kVivo, etiqueta = k === 'fin' ? 'fin' : `${+k + 1} de 9`;
     UI.texto(etiqueta, x + 56, Fuente.centroY(by, 21), '#a09040');
     if (!vivo) { if (UI.boton(v.id + 'esq', x + w - 92, by, 84, 21, 'A la esquina', { ayuda: 'Se queda pegada arriba a la derecha del escritorio' })) Sis.cerrar(v); }
     else if (pasada) { if (UI.boton(v.id + 'hoy', x + w - 92, by, 84, 21, 'Volver', { ayuda: 'Al paso de ahora' })) e.ver = null; }

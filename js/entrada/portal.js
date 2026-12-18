@@ -7,7 +7,8 @@
    - Al entrar, la cámara cruza la puerta hacia el brillo del monitor y empieza el juego (juego.html).
    Todo se dibuja a 320 x 180 y se amplía con píxeles enteros, como el resto del juego. */
 (() => {
-  const W = 320, H = 180;
+  const W = 320, H = 180, VIS = { x0: 0, x1: W }; // VIS: la parte de la escena que se ve
+  const tactil = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
   if (Cuentas.activa) { location.replace('juego.html'); return; }
   const vista = document.getElementById('portal'), vg = vista.getContext('2d');
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -258,7 +259,8 @@
   function llavero(t) {
     // en primer plano, grande: el aro, dos llaves y la etiqueta con tu nombre
     if (S.estado === 'meter' || S.estado === 'entrar') return;
-    const sw = Math.sin(t * 1.7) * 1.5, X = 22 + sw, Y = 138;
+    const sw = Math.sin(t * 1.7) * 1.5, X = Math.max(22, VIS.x0 + 8) + sw, Y = 138;
+    ZONAS.llavero[0] = Math.round(X) - 12; // si la escena se recorta, el llavero se mueve con ella
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; r(X + 10 + Math.cos(a) * 9, Y + 6 + Math.sin(a) * 9, 2, 2, '#c0c0c8'); }
     r(X + 4, Y + 14, 3, 22, '#b8a050'); r(X + 2, Y + 30, 7, 3, '#b8a050'); r(X + 2, Y + 24, 3, 2, '#b8a050'); r(X + 4, Y + 14, 1, 22, '#f0d880');
     r(X + 13, Y + 15, 3, 18, '#a8a8b4'); r(X + 11, Y + 28, 6, 2, '#a8a8b4');
@@ -403,11 +405,12 @@
     if (S.estado !== 'entrar') cerca(t);
     // el mensaje, arriba
     if (S.msg && S.estado !== 'entrar') {
-      const l = Fuente.lineas(S.msg, 280);
+      // de pie (móvil), la escena se recorta a los lados: el mensaje se parte para caber en lo que se ve
+      const l = Fuente.lineas(S.msg, Math.min(280, VIS.x1 - VIS.x0 - 14));
       l.forEach((q, i) => { const w = Fuente.ancho(q.s); r((W - w) / 2 - 4, 12 + i * 11, w + 8, 11, 'rgba(0,0,0,.7)'); tx(q.s, (W - w) / 2, 14 + i * 11, '#f4f0e0'); });
     }
-    if (S.estado !== 'entrar' && S.estado !== 'oscuro') tx('Enter: seguir    Esc: atrás', W - Fuente.ancho('Enter: seguir    Esc: atrás') - 4, H - 10, 'rgba(200,210,220,.55)');
-    if (S.estado === 'oscuro' && Math.floor(t * 1.5) % 2) centro('Toca la pared o pulsa una tecla', H - 14, 'rgba(255,170,80,.7)');
+    if (S.estado !== 'entrar' && S.estado !== 'oscuro' && !tactil) tx('Enter: seguir    Esc: atrás', W - Fuente.ancho('Enter: seguir    Esc: atrás') - 4, H - 10, 'rgba(200,210,220,.55)');
+    if (S.estado === 'oscuro' && Math.floor(t * 1.5) % 2) centro(tactil ? 'Toca la pared' : 'Toca la pared o pulsa una tecla', H - 14, 'rgba(255,170,80,.7)');
     // al cruzar la puerta: el brillo del monitor lo llena todo y empieza el juego
     if (S.estado === 'entrar' && S.zoom > .55) {
       g.fillStyle = `rgba(6,18,28,${Math.min(1, (S.zoom - .55) / .4)})`; g.fillRect(0, 0, W, H);
@@ -422,18 +425,24 @@
     vg.fillStyle = 'rgba(0,0,0,.12)'; for (let y = oy; y < oy + H * k; y += Math.max(2, k)) vg.fillRect(ox, y, W * k, 1);
     requestAnimationFrame(cuadro);
   }
-  // píxeles enteros si caben al menos dos por píxel; en pantallas pequeñas (móvil), lo que quepa
-  const escala = () => { const m = Math.min(vista.width / W, vista.height / H); return m >= 2 ? Math.floor(m) : m; };
+  // píxeles enteros si caben al menos dos por píxel; en pantallas pequeñas (móvil), lo que quepa.
+  // De pie, la escena se recorta a los lados para que la puerta y lo que se escribe se vean grandes
+  const escala = () => {
+    const de_pie = vista.width < vista.height, m = Math.min(vista.width / (de_pie ? 210 : W), vista.height / H);
+    return m >= 2 ? Math.floor(m) : m;
+  };
   function medir() {
-    const d = Math.min(2, devicePixelRatio || 1);
-    vista.width = Math.round(innerWidth * d); vista.height = Math.round(innerHeight * d);
-    // el lienzo se coloca para que las coordenadas del ratón cuadren con la escena
+    const d = Math.min(2, devicePixelRatio || 1), vv = window.visualViewport;
+    // con el teclado del móvil abierto, solo cuenta lo que queda visible por encima
+    const ancho = vv ? vv.width : innerWidth, alto = vv ? vv.height : innerHeight;
+    vista.width = Math.round(ancho * d); vista.height = Math.round(alto * d);
     const k = escala();
-    Object.assign(vista.style, { width: innerWidth + 'px', height: innerHeight + 'px' });
-    vista._k = k / d; vista._ox = ((vista.width - W * k) >> 1) / d; vista._oy = ((vista.height - H * k) >> 1) / d;
+    Object.assign(vista.style, { width: ancho + 'px', height: alto + 'px', top: (vv ? vv.offsetTop : 0) + 'px' });
+    vista._k = k / d; vista._ox = ((vista.width - W * k) >> 1) / d; vista._oy = ((vista.height - H * k) >> 1) / d + (vv ? vv.offsetTop : 0);
+    VIS.x0 = Math.max(0, -vista._ox / vista._k); VIS.x1 = Math.min(W, VIS.x0 + ancho / vista._k);
     vg.imageSmoothingEnabled = false;
   }
-  medir(); addEventListener('resize', medir);
+  medir(); addEventListener('resize', medir); window.visualViewport?.addEventListener('resize', medir); window.visualViewport?.addEventListener('scroll', medir);
   ir('oscuro');
   requestAnimationFrame(cuadro);
 })();
