@@ -13,7 +13,9 @@
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
-  <canvas id="vista" tabindex="0" aria-label="Monitor antiguo con el escritorio Catodo-95"></canvas>
+  <canvas id="vista" tabindex="0" aria-label="Monitor antiguo con el escritorio Catodo-95, en una habitación"></canvas>
+  <!-- Subtítulos y la nota de Marcos vista de cerca: van encima del filtro CRT -->
+  <canvas id="capa" aria-hidden="true"></canvas>
 
   <!-- Botones físicos del monitor: el dibujo lo hace escena.js, aquí solo está la zona que se pulsa -->
   <button class="fisico" id="b-filtro" aria-label="Activar o quitar el filtro CRT" title="Activar o quitar el filtro CRT"></button>
@@ -56,8 +58,10 @@
   <script src="js/apps/desborde.js"></script>
   <script src="js/apps/ada.js"></script>
   <script src="js/apps/carta.js"></script>
-  <!-- Monitor -->
+  <!-- La habitación y el monitor -->
+  <script src="js/ambiente.js"></script>
   <script src="js/escena.js"></script>
+  <script src="js/cuarto.js"></script>
   <script src="js/crt.js"></script>
   <script src="js/main.js"></script>
 </body>

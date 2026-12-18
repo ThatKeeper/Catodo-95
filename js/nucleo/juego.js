@@ -63,6 +63,7 @@ const Juego = (() => {
   function mostrar(S) {
     for (const s of S) {
       const [k, a, b, c] = s;
+      Bus.emit('noche.suceso', k); // el cuarto también lo nota (ambiente.js)
       if (k === 'suceso') Casa.suceso(a, b, c, Noche.hora(N));
       else if (k === 'aviso') Avisos.poner({ titulo: a, texto: b, icono: 'aviso' });
       else if (k === 'tic') { Sonido.tic?.(); Sis.parpadeo?.(.08); }

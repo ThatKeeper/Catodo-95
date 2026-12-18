@@ -1,9 +1,17 @@
 /* La habitación y los detalles del monitor, en pixel art.
-   El volumen y la luz del plástico los calcula crt.js; aquí van el cuarto, los botones y la marca. */
+   El volumen y la luz los calcula crt.js; aquí van el cuarto, lo que se ve por la ventana, los objetos y la marca.
+   Los píxeles que dan luz propia (el cielo, la bombilla, el piloto) se marcan con alfa 200: el shader no los oscurece.
+   Lo que se puede tocar queda en L.obj; Cuarto (cuarto.js) decide qué pasa al tocarlo. */
 const Escena = (() => {
-  const lienzo = document.createElement('canvas'), g = lienzo.getContext('2d');
+  const lienzo = document.createElement('canvas'), g = lienzo.getContext('2d', { willReadFrequently: true });
   const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-  let L;
+  const css = (c, a = 1) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`;
+  const mezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const limita = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  let L, luces = [];
+  // animaciones de los objetos: Cuarto pone aquí el instante en que se tocó cada uno
+  const anim = {};
 
   // Medidas en "píxeles de escena"; P = píxeles CSS que ocupa cada uno
   function medir() {
@@ -20,11 +28,225 @@ const Escena = (() => {
       const b = L.bot[k], el = document.getElementById('b-' + k);
       Object.assign(el.style, { left: (b.x - 3) * P + 'px', top: (b.y - 3) * P + 'px', width: (b.w + 6) * P + 'px', height: (b.h + 17) * P + 'px' });
     }
+    // la mesa, la ventana (el cristal) y la columna de la pared derecha
+    L.mesa = Math.round(oy + oh - sh * .075);
+    const hueco = ox, der = ox + ow, gw = Math.max(64, Math.min(180, Math.round(s * .3)));
+    const wy = Math.max(16, Math.round(L.mesa * .1)), gh = Math.max(56, Math.min(Math.round(gw * 1.2), L.mesa - wy - 92));
+    L.ven = { x: hueco > gw + 52 ? hueco - gw - 28 : hueco - Math.round(gw * .55), y: wy, w: gw, h: gh };
+    L.hueco = hueco; L.der = der;
+    const cx = der + Math.round(hueco / 2);
+    L.bomb = hueco >= 120 ? { x: der + 16, y: wy + 26 } : hueco >= 56 ? { x: cx, y: wy + 6 } : null;
+    L.reloj = hueco >= 120 ? { x: der + Math.round(hueco * .64), y: wy + 16 } : null;
+    L.nota = hueco >= 78 ? { x: cx - 30 + (hueco >= 120 ? 8 : 0), y: wy + (hueco >= 120 ? 48 : 40), w: 60, h: 64, pared: true }
+      : { x: ox + ow - 46, y: oy - 4, w: 26, h: 22 };
+    L.cal = hueco >= 96 && L.nota.pared && L.nota.y + 64 + 64 < L.mesa - 66 ? { x: cx - 22 + (hueco >= 120 ? 8 : 0), y: L.nota.y + 78, w: 44, h: 52 } : null;
     return L;
   }
 
-  function planta(x, y) {
+  // marca una zona como luz propia (se aplica al final con alfa 200)
+  const luz = (x, y, w, h) => { if (w > 0 && h > 0) luces.push([Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); };
+  function aplicarLuces() {
+    for (const [x, y, w, h] of luces) {
+      const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(lienzo.width, x + w), y1 = Math.min(lienzo.height, y + h);
+      if (x1 <= x0 || y1 <= y0) continue;
+      const d = g.getImageData(x0, y0, x1 - x0, y1 - y0);
+      for (let i = 3; i < d.data.length; i += 4) if (d.data[i] === 255) d.data[i] = 200;
+      g.putImageData(d, x0, y0);
+    }
+    luces = [];
+  }
+  const objeto = (id, x, y, w, h) => L.obj.push({ id, x, y, w, h });
+  const t0 = k => anim[k] ? (performance.now() - anim[k]) / 1000 : 99;
+
+  /* --- Lo que se ve por la ventana --- */
+  // fase de la luna de verdad: 0 nueva, .5 llena
+  const faseLuna = () => (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.53059) % 1 + 1) % 1;
+  function ventana(A, t, encendido) {
+    const { x, y, w, h } = L.ven, c0 = A.cielo[0], c1 = A.cielo[1], noche = limita(1 - A.sol * 1.8), m = A.min;
+    const marco = '#d4ccb6', ph = Math.round(h * A.persiana), hy = y + Math.round(h * .42), mx = x + (w >> 1) - 1;
+    // marco de madera pintada y el hueco
+    r(x - 9, y - 9, w + 18, h + 18, '#a89e88'); r(x - 8, y - 8, w + 16, h + 16, marco); r(x - 8, y - 8, w + 16, 1, '#f0e8d4'); r(x - 8, y - 8, 1, h + 16, '#f0e8d4');
+    r(x - 2, y - 2, w + 4, h + 4, '#8c8470'); r(x - 1, y - 1, w + 2, h + 2, '#5c5444');
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    for (let j = 0; j < h; j++) r(x, y + j, w, 1, css(mezcla(c0, c1, Math.pow(j / h, 1.4))));
+    // estrellas: menos cuanto más llueve
+    if (noche > .05) for (let i = 0; i < 46 * (1 - A.lluvia); i++) {
+      const sx = x + hash(i) * w, sy = y + hash(i + 50) * h * .62, tw = hash(i + Math.floor(t * 1.5) * 7.3) > .2 ? 1 : .35;
+      r(sx, sy, 1, 1, `rgba(255,250,235,${noche * tw * (.35 + hash(i + 9) * .65)})`);
+    }
+    // sol de 06:15 a 20:00; luna de 20:30 a 06:40
+    const dia = (m - 375) / 825;
+    if (dia > 0 && dia < 1) {
+      const sx = x + w * (.08 + .84 * dia), sy = y + h * .6 - Math.sin(Math.PI * dia) * h * .52, cs = mezcla([1, .62, .35], [1, .98, .86], Math.sin(Math.PI * dia));
+      for (let k = 14; k > 0; k -= 3) disco(sx, sy, 5 + k, css(cs, .05 * (1 - A.lluvia)));
+      disco(sx, sy, 5, css(cs, 1 - A.lluvia * .8));
+    }
+    const nt = ((m - 1230 + 1440) % 1440) / 610;
+    if (nt >= 0 && nt <= 1) {
+      const lx = x + w * (.14 + .72 * nt), ly = y + h * .52 - Math.sin(Math.PI * nt) * h * .4, f = faseLuna(), a = 1 - A.lluvia * .85;
+      disco(lx, ly, 9, `rgba(200,210,255,${.06 * a})`);
+      disco(lx, ly, 5, `rgba(236,232,214,${a})`);
+      // la sombra de la fase: un disco del color del cielo desplazado
+      const d = (f < .5 ? 1 - f * 2 : (f - .5) * 2) * 11 * (f < .5 ? 1 : -1);
+      if (Math.abs(d) < 10.5) disco(lx + d, ly, 5, css(mezcla(c0, c1, .3), a));
+    }
+    // nubes
+    const nubes = 4 + Math.round(A.lluvia * 5), cn = mezcla(mezcla(c1, [1, 1, 1], .35 + A.sol * .4), [.34, .36, .4], A.lluvia * .7 + noche * .45);
+    for (let i = 0; i < nubes; i++) {
+      const nw = 18 + hash(i + 3) * 26, nx = x - nw + ((hash(i + 1) * 400 + t * (1.2 + hash(i) * 1.5)) % (w + nw * 2)), ny = y + 4 + hash(i + 7) * h * .36;
+      const sombra = css(mezcla(cn, c0, .35), .85), cc = css(cn, .9);
+      r(nx + 3, ny + 4, nw - 3, 4, sombra); r(nx, ny + 2, nw, 4, cc); r(nx + nw * .2, ny - 1, nw * .45, 4, cc); r(nx + nw * .5, ny, nw * .32, 3, cc);
+    }
+    // la calle: edificios de enfrente, siempre los mismos
+    const lejos = mezcla([.025, .03, .055], mezcla([.46, .44, .43], c1, .2), A.sol), cerca = mezcla(lejos, [0, 0, 0], .25);
+    const suelo = y + h, visible = Math.min(x + w, L.out.x) - 10; // lo que no tapa el monitor
+    let bx = x - 5, i = 0, especial = null;
+    while (bx < x + w) {
+      const bw = 13 + Math.floor(hash(i * 3 + 412) * 20), bh = Math.round(h * (.2 + hash(i * 5 + 1) * .3)), top = suelo - bh;
+      r(bx, top, bw, bh, css(i % 2 ? lejos : cerca)); r(bx, top, bw, 1, css(mezcla(lejos, c1, .4)));
+      if (hash(i + 31) > .6) r(bx + 3, top - 5, 1, 5, css(cerca));
+      if (!especial && bx > x + 4 && bx + bw / 2 < visible && bh > h * .26) especial = { x: bx + (bw >> 1) - 3, y: top + 6, w: 6, h: 8 };
+      // ventanas de los pisos: de tarde se encienden, de madrugada casi ninguna
+      const prob = m > 1140 ? .45 - (m - 1140) / 300 * .2 : m < 400 ? Math.max(.02, .25 - m / 120 * .1) : 0;
+      for (let vy = top + 4; vy < suelo - 6; vy += 6) for (let vx = bx + 2; vx < bx + bw - 3; vx += 4) {
+        const k = hash(vx * 1.7 + vy * 3.1);
+        if (A.sesion ? false : k < prob) r(vx, vy, 2, 3, `rgba(240,196,110,${.7 + hash(k) * .3})`);
+        else r(vx, vy, 2, 3, css(mezcla(i % 2 ? lejos : cerca, c1, .18 + A.sol * .12)));
+      }
+      bx += bw + (hash(i + 77) > .7 ? 4 : 0); i++;
+    }
+    // la ventana de enfrente: de noche, siempre encendida
+    if (especial) {
+      const e = especial, on = A.ventanaEnfrente;
+      r(e.x - 1, e.y - 1, e.w + 2, e.h + 2, css(cerca));
+      r(e.x, e.y, e.w, e.h, on ? '#e8b860' : css(mezcla(lejos, c1, .3)));
+      if (on) { r(e.x, e.y, 1, e.h, '#b88840'); r(e.x + e.w - 1, e.y, 1, e.h, '#b88840'); }
+      const capi = typeof Casa !== 'undefined' ? Casa.capitulo : 0;
+      if (A.figura > .01 && capi < 3 && on) { const a = A.figura; r(e.x + 2, e.y + 1, 2, 2, `rgba(20,12,6,${a})`); r(e.x + 1, e.y + 3, 4, 5, `rgba(20,12,6,${a})`); }
+      L.enfrente = e;
+    }
+    // farola
+    const fx = Math.min(x + Math.round(w * .8), visible - 4), fy = suelo - Math.round(h * .46), farola = A.farola * A.parpadeo;
+    r(fx, fy, 1, suelo - fy, css(mezcla([.02, .02, .03], [.25, .25, .27], A.sol))); r(fx - 7, fy, 8, 1, css(mezcla([.02, .02, .03], [.25, .25, .27], A.sol)));
+    r(fx - 9, fy, 4, 2, farola > .5 ? '#ffd890' : '#3c3c40');
+    if (farola > .1) {
+      for (let j = 2; j < suelo - fy; j++) { const a = .16 * farola * (1 - j / (suelo - fy)), ww = 2 + j * .5; r(fx - 7 - ww / 2, fy + j, ww, 1, `rgba(255,190,100,${a})`); }
+      r(fx - 16, suelo - 2, 18, 2, `rgba(255,190,100,${.3 * farola})`);
+    }
+    // a partir del capítulo 3, quien estaba en la ventana está en la calle
+    if (A.figura > .01 && typeof Casa !== 'undefined' && Casa.capitulo >= 3) { const a = A.figura, px = fx - 10; r(px, suelo - 10, 2, 2, `rgba(8,6,6,${a})`); r(px - 1, suelo - 8, 4, 6, `rgba(8,6,6,${a})`); r(px, suelo - 2, 1, 2, `rgba(8,6,6,${a})`); r(px + 2, suelo - 2, 1, 2, `rgba(8,6,6,${a})`); }
+    r(x, suelo - 2, w, 2, css(mezcla([.01, .01, .02], [.3, .3, .3], A.sol)));
+    // lluvia: rayas y gotas pegadas al cristal
+    if (A.lluvia > .05) {
+      for (let k = 0; k < 70 * A.lluvia; k++) {
+        const rx = (hash(k) * w + t * 22) % w, ry = (hash(k + 99) * h + t * (150 + hash(k) * 60)) % h;
+        r(x + rx, y + ry, 1, 3, `rgba(190,205,230,${.18 + noche * .1})`);
+      }
+      for (let k = 0; k < 18 * A.lluvia; k++) {
+        const gx = x + hash(k + 300) * w, gy = y + ((hash(k + 301) * h + t * (2 + hash(k) * 5)) % h);
+        r(gx, gy, 2, 2, `rgba(220,230,245,.22)`); r(gx, gy + 2, 1, 2, `rgba(220,230,245,.12)`);
+      }
+    }
+    // reflejo del monitor en el cristal, solo se nota a oscuras
+    if (encendido && noche > .3) r(x + w - 18, y + h * .55, 12, 9, `rgba(124,220,255,${.08 * noche})`);
+    if (A.rayo > 0) r(x, y, w, h, `rgba(230,236,255,${A.rayo * .85})`);
+    g.restore();
+    // cruz del marco y luz propia de cada cristal (menos lo que tapa la persiana)
+    r(mx, y, 3, h, marco); r(mx + 2, y, 1, h, '#a89e88'); r(x, hy, w, 3, marco); r(x, hy + 2, w, 1, '#a89e88');
+    for (const [px, pw] of [[x, mx - x], [mx + 3, x + w - mx - 3]]) for (const [py, pv] of [[y, hy - y], [hy + 3, y + h - hy - 3]]) {
+      const a = Math.max(py, y + ph), b = py + pv;
+      luz(px, a, pw, b - a);
+    }
+    // persiana
+    r(x - 5, y - 6, w + 10, 6, '#bcb29c'); r(x - 5, y - 6, w + 10, 1, '#e4dcc8');
+    for (let yy = 0; yy < ph; yy += 3) { r(x - 3, y + yy, w + 6, 2, '#ddd3ba'); r(x - 3, y + yy + 2, w + 6, 1, '#a49880'); }
+    if (ph > 0) { r(x - 4, y + ph, w + 8, 3, '#b0a48a'); r(x - 4, y + ph, w + 8, 1, '#e8e0cc'); }
+    const cy = y + ph + 3;
+    r(x + w - 8, cy, 1, 16, '#6c6450'); r(x + w - 9, cy + 16, 3, 4, '#8c8068');
+    // alféizar
+    r(x - 14, y + h + 9, w + 28, 5, '#e0d8c2'); r(x - 14, y + h + 9, w + 28, 1, '#fffaea'); r(x - 12, y + h + 14, w + 24, 2, '#00000040');
+    objeto('ventana', x - 9, y - 9, w + 18, h + 22);
+  }
+  function disco(cx, cy, rad, c) {
+    g.fillStyle = c;
+    for (let j = -rad; j <= rad; j++) { const a = Math.floor(Math.sqrt(rad * rad - j * j)); g.fillRect(Math.round(cx - a), Math.round(cy + j), a * 2 + 1, 1); }
+  }
+
+  /* --- Pared derecha: bombilla, reloj, nota de Marcos, calendario --- */
+  function bombilla(A) {
+    const b = L.bomb; if (!b) return;
+    const on = A.bombilla, k = on ? A.parpadeo : 0;
+    r(b.x, 0, 1, b.y - 6, '#1c1a18');
+    r(b.x - 3, b.y - 7, 7, 6, '#2c2824'); r(b.x - 3, b.y - 7, 7, 1, '#5c5448');
+    const vid = on ? css(mezcla([.55, .5, .42], [1, .94, .74], k)) : '#9c968a';
+    r(b.x - 3, b.y - 1, 7, 7, vid); r(b.x - 4, b.y + 1, 9, 4, vid); r(b.x - 2, b.y + 6, 5, 2, vid);
+    if (on && k > .4) { r(b.x - 1, b.y + 1, 3, 2, '#fffbe8'); luz(b.x - 4, b.y - 1, 9, 9); }
+    else r(b.x - 2, b.y, 2, 2, '#d0ccc0');
+    // la cadenita
+    for (let j = 0; j < 22; j += 2) r(b.x + 5, b.y - 4 + j, 1, 1, '#8c8470');
+    r(b.x + 4, b.y + 18, 3, 3, '#a89c80');
+    objeto('bombilla', b.x - 6, b.y - 10, 14, 34);
+  }
+  function reloj(A, t) {
+    const c = L.reloj; if (!c) return;
+    const R = 12;
+    disco(c.x + 1, c.y + 2, R + 1, '#00000030');
+    disco(c.x, c.y, R + 1, '#3c3428'); disco(c.x, c.y, R, '#efe8d4');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; r(c.x + Math.sin(a) * (R - 2), c.y - Math.cos(a) * (R - 2), 1, 1, i % 3 ? '#8c8470' : '#2c2820'); }
+    // en la sesión 412 el reloj de pared se queda en las 02:11
+    const m = A.sesion ? 131 : A.min, seg = A.sesion ? Math.sin(t * 9) * .04 : (Date.now() / 1000 % 60) / 60;
+    const aguja = (ang, largo, col) => { for (let j = 0; j <= largo; j++) r(c.x + Math.sin(ang) * j, c.y - Math.cos(ang) * j, 1, 1, col); };
+    aguja((m % 720) / 720 * Math.PI * 2, 6, '#1c1814');
+    aguja((m % 60) / 60 * Math.PI * 2, 9, '#1c1814');
+    aguja(seg * Math.PI * 2, 10, '#c03028');
+    r(c.x, c.y, 1, 1, '#c03028');
+    objeto('reloj', c.x - R - 1, c.y - R - 1, R * 2 + 3, R * 2 + 3);
+  }
+  function nota() {
+    const n = L.nota, { x, y, w, h } = n;
+    if (!n.pared) { // no cabe en la pared: va pegada al marco del monitor
+      r(x + 1, y + 1, w, h, '#00000040'); r(x, y, w, h, '#efdc6c'); r(x, y, w, 4, '#d8c454');
+      Fuente.texto(g, '?', x + (w >> 1) - 2, y + 7, '#5c4c20'); r(x + 4, y + h - 5, w - 8, 1, '#c8b450');
+      objeto('nota', x, y, w, h); return;
+    }
+    const ang = (j) => Math.round(Math.sin(j * .07) * 1);
+    r(x + 2, y + 3, w, h, '#00000038');
+    for (let j = 0; j < h; j++) r(x + ang(j), y + j, w, 1, j < 3 ? '#e4d060' : '#f2e078');
+    r(x + w - 9, y + h - 9, 9, 9, '#d8c458'); r(x + w - 9, y + h - 9, 1, 9, '#c4b04c');
+    r(x + (w >> 1) - 2, y - 1, 5, 4, '#c03028'); r(x + (w >> 1) - 1, y - 1, 2, 1, '#ff8070');
+    Fuente.texto(g, 'TECLAS', x + 6, y + 6, '#3c3020', { negrita: true });
+    r(x + 6, y + 15, 30, 1, '#7c6c38');
+    // garabatos: no se leen de lejos
+    for (let k = 0; k < 7; k++) {
+      const ly = y + 20 + k * 6, lw = 16 + Math.floor(hash(k + 5) * (w - 26));
+      for (let i = 0; i < lw; i++) r(x + 6 + i, ly + Math.round(Math.sin(i * .9 + k) * .6), 1, 1, hash(i + k * 40) > .25 ? '#4c4030' : '#f2e078');
+    }
+    Fuente.texto(g, 'M.', x + w - 16, y + h - 11, '#4c4030');
+    objeto('nota', x - 1, y - 2, w + 3, h + 4);
+  }
+  function calendario() {
+    const c = L.cal; if (!c) return;
+    const { x, y, w, h } = c;
+    r(x + 2, y + 2, w, h, '#00000030'); r(x, y, w, h, '#f4f0e4'); r(x, y, w, 14, '#b83c30');
+    r(x + (w >> 1) - 1, y - 3, 3, 3, '#4c4840');
+    Fuente.texto(g, 'ABRIL', x + 4, y + 3, '#ffffff', { negrita: true });
+    Fuente.texto(g, '07', x + w - 14, y + 3, '#ffd8d0');
+    // días: hasta el 10 tachados, el 11 con un círculo
+    for (let d = 0; d < 30; d++) {
+      const col = (d + 6) % 7, fila = Math.floor((d + 6) / 7), cx = x + 3 + col * 6, cy = y + 17 + fila * 7;
+      r(cx, cy, 4, 4, '#d4ccb8');
+      if (d < 10) { r(cx, cy, 1, 1, '#c03028'); r(cx + 1, cy + 1, 1, 1, '#c03028'); r(cx + 2, cy + 2, 1, 1, '#c03028'); r(cx + 3, cy + 3, 1, 1, '#c03028'); }
+      if (d === 10) { r(cx - 1, cy - 1, 6, 1, '#c03028'); r(cx - 1, cy + 4, 6, 1, '#c03028'); r(cx - 1, cy, 1, 4, '#c03028'); r(cx + 4, cy, 1, 4, '#c03028'); }
+    }
+    objeto('calendario', x, y - 3, w + 2, h + 5);
+  }
+
+  /* --- La mesa --- */
+  function planta(x, y, A) {
+    // de día las hojas buscan la ventana; de noche, la pantalla
+    const giro = (A.sesion ? -.22 : -.1 * (1 - A.sol)) + .06 * A.sol, sac = t0('planta'), mueve = sac < 2 ? Math.sin(sac * 14) * .12 * (1 - sac / 2) : 0;
     const hoja = (ang, largo, c1, c2) => {
+      ang += giro + mueve * (1 + Math.cos(ang));
       for (let i = 0; i < largo; i++) {
         const t = i / largo, px = x + Math.cos(ang) * i * .95, py = y - 30 - Math.sin(ang) * i + t * t * largo * .55, gr = Math.max(1, Math.round(Math.sin(Math.PI * Math.min(1, t * .92 + .08)) * 7));
         r(px - gr / 2, py - gr / 2, gr, gr, c1); r(px - gr / 2, py - gr / 2, Math.max(1, gr / 2), 1, c2);
@@ -33,46 +255,66 @@ const Escena = (() => {
     [[.5, 40], [2.6, 42], [1.05, 52], [2.1, 50], [1.55, 56], [.15, 30], [2.95, 30]].forEach(([a, l], i) => hoja(a, l, i % 2 ? '#2f7a44' : '#3f9450', i % 2 ? '#56a860' : '#7cc46c'));
     for (let j = 0; j < 30; j++) { const m = Math.floor(j / 5); r(x - 18 + m, y - 30 + j, 36 - m * 2, 1, '#b85c38'); r(x - 18 + m, y - 30 + j, 5, 1, '#dc8058'); r(x + 10 - m, y - 30 + j, 8, 1, '#8c3c24'); }
     r(x - 21, y - 34, 42, 7, '#c86c44'); r(x - 21, y - 34, 42, 1, '#f0a078'); r(x + 13, y - 33, 8, 6, '#98482c'); r(x - 18, y - 27, 36, 1, '#6c2c1c');
+    objeto('planta', x - 40, y - 90, 80, 90);
   }
   function disquetes(x, y) {
+    const sac = t0('disquete'), fuera = sac < 3 ? Math.round(Math.sin(Math.min(1, sac * 3) * Math.PI / 2) * 10 * Math.min(1, (3 - sac) * 2)) : 0;
     [['#283c8c', '#e8d048'], ['#a83038', '#f0f0f0'], ['#303438', '#78c0e0'], ['#207860', '#f0f0f0']].forEach(([c, e], i) => {
-      const yy = y - 5 - i * 5, xx = x + [0, 3, -2, 2][i];
+      const yy = y - 5 - i * 5, xx = x + [0, 3, -2, 2][i] + (i === 3 ? fuera : 0);
       r(xx, yy, 46, 5, c); r(xx, yy, 46, 1, '#ffffff50'); r(xx, yy + 4, 46, 1, '#00000060'); r(xx + 8, yy + 1, 26, 3, e);
     });
+    objeto('disquetes', x - 4, y - 26, 56, 26);
   }
-  function taza(x, y) {
+  function taza(x, y, A, t) {
     r(x + 24, y - 25, 10, 17, '#d8d0b8'); r(x + 25, y - 21, 5, 9, '#39474a');
     r(x, y - 30, 27, 30, '#e8e0c8'); r(x, y - 30, 5, 30, '#fffaf0'); r(x + 20, y - 30, 7, 30, '#b8ac90'); r(x + 1, y - 30, 25, 3, '#4c2c1c'); r(x, y - 31, 27, 1, '#fffaf0');
     r(x, y - 18, 27, 2, '#d03838'); r(x, y - 15, 27, 2, '#38a048'); r(x, y - 12, 27, 2, '#3868d0');
+    // de mañana humea
+    if (humea(A)) for (let k = 0; k < 3; k++) for (let j = 0; j < 9; j++) {
+      const f = (t * .8 + k * .33 + j * .11) % 1, sx = x + 6 + k * 7 + Math.sin(f * 7 + k) * 2, sy = y - 34 - f * 26;
+      r(sx, sy, 1, 2, `rgba(240,240,236,${.35 * (1 - f)})`);
+    }
+    objeto('taza', x - 2, y - 34, 38, 34);
   }
+  const humea = A => !A.sesion && A.min > 390 && A.min < 640;
   function joystick(x, y) {
+    const sac = t0('joystick'), ladeo = sac < .6 ? Math.round(Math.sin(sac / .6 * Math.PI) * 7) * (anim.joyDir || 1) : 0, boton = sac < .25;
     r(x, y - 16, 52, 16, '#2c2c34'); r(x, y - 16, 52, 2, '#585868'); r(x, y - 2, 52, 2, '#14141a'); r(x + 4, y - 20, 44, 4, '#3c3c48'); r(x + 4, y - 20, 44, 1, '#707084');
-    r(x + 14, y - 46, 5, 26, '#484854'); r(x + 14, y - 46, 2, 26, '#84849c'); r(x + 10, y - 23, 13, 3, '#18181e');
-    r(x + 10, y - 58, 13, 13, '#d02c2c'); r(x + 11, y - 59, 11, 15, '#d02c2c'); r(x + 12, y - 56, 4, 4, '#ff9c8c'); r(x + 12, y - 46, 9, 2, '#8c1818');
-    r(x + 32, y - 24, 10, 4, '#f0c030'); r(x + 32, y - 24, 10, 1, '#fff0a0');
+    for (let j = 0; j < 26; j++) { const o = Math.round(ladeo * (1 - j / 26)); r(x + 14 + o, y - 46 + j, 5, 1, '#484854'); r(x + 14 + o, y - 46 + j, 2, 1, '#84849c'); }
+    r(x + 10, y - 23, 13, 3, '#18181e');
+    const cx = x + ladeo;
+    r(cx + 10, y - 58, 13, 13, '#d02c2c'); r(cx + 11, y - 59, 11, 15, '#d02c2c'); r(cx + 12, y - 56, 4, 4, '#ff9c8c'); r(cx + 12, y - 46, 9, 2, '#8c1818');
+    r(x + 32, y - 24 + (boton ? 1 : 0), 10, 4, boton ? '#c09020' : '#f0c030'); if (!boton) r(x + 32, y - 24, 10, 1, '#fff0a0');
+    objeto('joystick', x - 2, y - 62, 56, 62);
   }
 
   function dibujar(est) {
-    const { w, h, out, scr, bot, pie } = L;
-    lienzo.width = w; lienzo.height = h;
+    const { w, h, out, scr, bot, pie, mesa } = L, A = est.A, t = est.t;
+    lienzo.width = w; lienzo.height = h; L.obj = []; luces = [];
     // pared de papel a rayas y mesa
-    const mesa = Math.round(out.y + out.h - scr.h * .075);
     r(0, 0, w, mesa, '#55757a');
     for (let x = (w >> 1) % 24 - 24; x < w; x += 24) { r(x, 0, 10, mesa, '#4e6d73'); r(x + 12, 0, 1, mesa, '#6a8a8c'); r(x + 21, 0, 1, mesa, '#6a8a8c'); }
+    // manchas de humedad en la pared, arriba
+    for (let i = 0; i < 6; i++) { const mx = hash(i + 2) * w, my = hash(i + 8) * mesa * .3, mr = 10 + hash(i + 4) * 22; for (let j = 0; j < mr; j += 2) r(mx - mr + j, my + j * .4, (mr - j) * 2, 2, 'rgba(40,52,44,.05)'); }
     r(0, mesa - 9, w, 8, '#dcd0b0'); r(0, mesa - 9, w, 1, '#f4ecd0'); r(0, mesa - 3, w, 2, '#a89c80');
     r(0, mesa, w, h - mesa, '#8c5c38'); r(0, mesa - 1, w, 2, '#c08850');
     for (let y = mesa + 3, i = 0; y < h; y += 3 + (i % 3), i++) for (let x = (i * 53) % 90 - 90; x < w; x += 90 + (i % 4) * 17) r(x, y, 46 + (i * 31) % 40, 1, i % 2 ? '#7c4e2e' : '#9c6a42');
+    ventana(A, t, est.encendido);
+    reloj(A, t); calendario();
+    if (L.nota.pared) nota();
     // objetos, solo si caben a los lados
     const hueco = out.x, piso = Math.min(h - 5, out.y + out.h + pie - 4);
-    if (hueco > 62) planta(Math.round(hueco * .5) - (hueco > 130 ? 24 : 0), piso - 4);
+    if (hueco > 62) planta(Math.round(hueco * .5) - (hueco > 130 ? 24 : 0), piso - 4, A);
     if (hueco > 130) disquetes(hueco - 62, piso);
     const der = out.x + out.w;
     if (hueco > 62) joystick(der + Math.round(hueco * .5) - (hueco > 130 ? 46 : 26), piso);
-    if (hueco > 130) taza(w - 46, piso - 8);
+    if (hueco > 130) taza(w - 46, piso - 8, A, t);
+    bombilla(A);
     // pie del monitor
     const pw = Math.round(out.w * .46), px = (w - pw) >> 1, py = out.y + out.h;
     r(px - 10, py + pie - 2, pw + 20, 3, '#4c2e1c');
     for (let j = 0; j < pie; j++) { const e = Math.round(j / pie * 12); r(px - e, py + j, pw + e * 2, 1, j < 3 ? '#4c483c' : j > pie - 4 ? '#8c8470' : '#aca48c'); }
+    aplicarLuces();
 
     // hueco del monitor: transparente salvo los detalles
     g.clearRect(out.x + 9, out.y, out.w - 18, out.h); g.clearRect(out.x, out.y + 9, out.w, out.h - 18);
@@ -82,12 +324,13 @@ const Escena = (() => {
     const boton = (b, on) => { r(b.x - 1, b.y - 1, b.w + 2, b.h + 2, '#6c6654'); r(b.x, b.y, b.w, b.h, on ? '#a49c84' : '#c4bca4'); r(b.x, b.y, b.w, 1, on ? '#807860' : '#f0ead4'); r(b.x, b.y, 1, b.h, on ? '#807860' : '#f0ead4'); r(b.x, b.y + b.h - 1, b.w, 1, on ? '#c4bca4' : '#8c846c'); };
     const rotulo = (s, b, dx = 0) => Fuente.texto(g, s, b.x + dx + (b.w - Fuente.ancho(s)) / 2, b.y + b.h + 1, '#5c5644');
     boton(bot.filtro, est.filtro); r(bot.filtro.x + 12, bot.filtro.y + 4, 6, 3, est.filtro ? '#40e060' : '#4c5844');
+    if (est.filtro) luz(bot.filtro.x + 12, bot.filtro.y + 4, 6, 3);
     boton(bot.degauss, est.boton === 'degauss'); boton(bot.power, est.boton === 'power');
     rotulo('Filtro', bot.filtro); rotulo('Degauss', bot.degauss);
     const p = bot.power, cx = p.x + 11, cy = p.y + 9; // símbolo de encendido
     r(cx - 1, cy - 6, 2, 6, '#4c4838'); r(cx - 4, cy - 4, 2, 1, '#4c4838'); r(cx + 2, cy - 4, 2, 1, '#4c4838'); r(cx - 5, cy - 3, 1, 5, '#4c4838'); r(cx + 4, cy - 3, 1, 5, '#4c4838'); r(cx - 4, cy + 2, 2, 1, '#4c4838'); r(cx + 2, cy + 2, 2, 1, '#4c4838'); r(cx - 2, cy + 3, 4, 1, '#4c4838');
     const led = est.encendido ? '#50f070' : '#d88820';
-    r(p.x - 14, p.y + 6, 7, 5, '#5c5644'); r(p.x - 13, p.y + 7, 5, 3, led); r(p.x - 13, p.y + 7, 2, 1, '#ffffff');
+    r(p.x - 14, p.y + 6, 7, 5, '#5c5644'); r(p.x - 13, p.y + 7, 5, 3, led); r(p.x - 13, p.y + 7, 2, 1, '#ffffff'); luz(p.x - 13, p.y + 7, 5, 3);
     // marca: placa hundida
     const mx = scr.x, my = bot.power.y;
     const an = Fuente.ancho('Catodo-95', true) + 30;
@@ -98,6 +341,22 @@ const Escena = (() => {
       r(mx + 8, my + 8, 1, 1, '#ff3a4a'); r(mx + 14, my + 10, 1, 1, '#3a6aff'); r(mx + 15, my + 12, 1, 1, '#ffb040');
       Fuente.texto(g, 'Catodo-95', mx + 23, my + 3, '#f0ead4', { negrita: true });
     }
+    if (!L.nota.pared) nota();
+    aplicarLuces();
   }
-  return { medir, dibujar, lienzo, get L() { return L; } };
+
+  // ¿Qué hay en este punto de la escena? (en píxeles de escena)
+  function objetoEn(x, y) {
+    if (!L?.obj) return null;
+    for (let i = L.obj.length - 1; i >= 0; i--) { const o = L.obj[i]; if (x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h) return o.id; }
+    const o = L.out, s = L.scr;
+    if (x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h && !(x >= s.x - 4 && y >= s.y - 4 && x < s.x + s.w + 4 && y < s.y + s.h + 4)) return 'monitor';
+    return null;
+  }
+  // mientras algo se mueve en la mesa hay que redibujar más a menudo
+  function claveAnim(A, t) {
+    const mov = ['planta', 'disquete', 'joystick'].some(k => t0(k) < 3) || (humea(A) && L.out.x > 130);
+    return mov ? Math.floor(t * 12) : 0;
+  }
+  return { medir, dibujar, objetoEn, claveAnim, anim, lienzo, get L() { return L; } };
 })();

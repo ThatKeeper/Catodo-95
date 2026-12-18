@@ -23,7 +23,7 @@ const Monitor = {
 function medir() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   vista.width = Math.round(innerWidth * dpr); vista.height = Math.round(innerHeight * dpr);
-  L = Escena.medir(); escenaClave = '';
+  L = Escena.medir(); escenaClave = ''; Cuarto.medir();
 }
 
 vista = CRT.iniciar(vista);
@@ -32,18 +32,21 @@ addEventListener('resize', medir);
 
 /* --- Ratón y táctil --- */
 let ultimo = { t: 0, x: 0, y: 0 };
+// lo que hay en el cuarto bajo el puntero (ventana, bombilla, nota, monitor...)
+const enCuarto = e => Escena.objetoEn(e.clientX / L.P, e.clientY / L.P);
 function mover(e) {
   const p = CRT.aPantalla(e.clientX, e.clientY, L);
   UI.mx = Math.max(0, Math.min(Sis.VW - 1, p.x)); UI.my = Math.max(0, Math.min(Sis.VH - 1, p.y));
   UI.visible = p.dentro || UI.abajo; UI.movido = true;
-  vista.style.cursor = p.dentro && Monitor.encendido ? 'none' : 'default';
+  vista.style.cursor = p.dentro && Monitor.encendido ? 'none' : !UI.abajo && enCuarto(e) ? 'pointer' : 'default';
   return p.dentro;
 }
 vista.addEventListener('pointermove', mover);
 vista.addEventListener('pointerleave', () => { if (!UI.abajo) UI.visible = false; });
 vista.addEventListener('pointerdown', e => {
   Sonido.despertar(); Sonido.ajustar(Monitor.encendido); vista.focus();
-  if (!mover(e) || !Monitor.encendido) return;
+  if (!mover(e)) { if (e.button === 0) Cuarto.tocar(enCuarto(e)); return; }
+  if (!Monitor.encendido) return;
   if (e.button === 2) { UI.derecho = true; return; }
   if (e.button !== 0) return;
   vista.setPointerCapture(e.pointerId);
@@ -63,6 +66,7 @@ let tilde = '';
 const enBoton = () => document.activeElement?.classList.contains('fisico');
 addEventListener('keydown', e => {
   Sonido.despertar();
+  if (Cuarto.tecla(e)) return; // con la nota en la mano, las teclas son para ella
   if (enBoton() || !Monitor.encendido) return;
   // los atajos del navegador (recargar, pegar, F11...) siguen funcionando
   if (e.ctrlKey || e.metaKey || e.altKey && !e.getModifierState('AltGraph')) { if (!e.getModifierState('AltGraph')) return; }
@@ -97,9 +101,11 @@ function bucle(ahora) {
   const dt = Math.min(.1, Math.max(0, (ahora - antes) / 1000));
   antes = ahora;
   Monitor.paso(dt);
-  try { Sis.cuadro(dt); Guia.actualizar(); } catch (err) { console.error(err); } // un error no debe parar el bucle
-  const clave = [Config.filtro, Monitor.encendido, Monitor.boton].join();
-  if (clave !== escenaClave) { escenaClave = clave; Escena.dibujar({ filtro: Config.filtro, encendido: Monitor.encendido, boton: Monitor.boton }); CRT.escenaNueva(); }
+  try { Ambiente.paso(dt); } catch (err) { console.error(err); }
+  try { Sis.cuadro(dt); Guia.actualizar(); Cuarto.sobrePantalla(Sis.lienzo.getContext('2d'), Sis.VW, Sis.VH); } catch (err) { console.error(err); } // un error no debe parar el bucle
+  const t = ahora / 1000, clave = [Config.filtro, Monitor.encendido, Monitor.boton, Ambiente.clave(), Escena.claveAnim(Ambiente.e, t)].join();
+  if (clave !== escenaClave) { escenaClave = clave; Escena.dibujar({ filtro: Config.filtro, encendido: Monitor.encendido, boton: Monitor.boton, A: Ambiente.e, t }); CRT.escenaNueva(); }
+  Cuarto.cuadro(dt, L);
   CRT.cuadro(Sis.lienzo, L, ahora / 1000, dt, Monitor.power, Monitor.degauss);
   requestAnimationFrame(bucle);
 }
