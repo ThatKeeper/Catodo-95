@@ -2,7 +2,9 @@
 
 Un roguelike que ocurre dentro de un ordenador antiguo. Cada noche, a las 02:11, el equipo se enciende solo y abre la **sesión 412**: aparece un disco `D:` que se va estropeando. Hasta las 06:00 tienes que encontrar el archivo que el equipo intenta recuperar, reparar sus sectores y sacarlo en el disquete (`A:`). Lo que haya en el disquete al amanecer se queda en el equipo: documentos, programas e instaladores.
 
-Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para empezar una noche, abre **Sesión nocturna** en el escritorio o elige **Esperar a las 02:11** en el menú Inicio.
+Para jugar, abre `index.html` con doble clic (o la versión publicada en Vercel). No hay que instalar nada. Primero se llega a casa: enciende la luz del rellano, escribe tu nombre en la etiqueta de la llave y la contraseña en la cadena de la puerta 412. Si es tu primera vez, la llave no entra: di que vienes a vivir y elige contraseña y una palabra para esconder bajo el felpudo (sirve para recuperarla). Para empezar una noche, abre **Sesión nocturna** en el escritorio o elige **Esperar a las 02:11** en el menú Inicio. **Salir de casa**, en el menú Inicio, cierra la sesión.
+
+Las cuentas viven en el navegador (sin servidor): cada una tiene su partida, sus ajustes y su disco. La primera cuenta que se crea se queda con la partida que hubiera de antes. No es seguridad de verdad: cualquiera con acceso al mismo navegador podría verlo.
 
 ## Cómo se juega
 
@@ -26,6 +28,9 @@ Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para emp
 | `js/nucleo/bus.js` | Sucesos entre módulos |
 | `js/apps/guia.js` | La nota de Marcos: tutorial guiado de la primera noche |
 | `js/apps/*.js` | Programas: Explorador, Bloc, Administrador de tareas, CATODO.COM, Sesión nocturna, Reproductor, Cátodo Net, Desborde, ada... |
+| `index.html`, `js/entrada/` | **La entrada**: el rellano, la llave y la cadena (`portal.js`) y las cuentas (`cuentas.js`) |
+| `juego.html` | El juego. Sin sesión abierta, manda a la entrada |
+| `vercel.json`, `.vercelignore` | Publicación en Vercel: sitio estático, sin compilar. Cada cambio en `main` se publica solo |
 | `js/sistema.js` | Escritorio, ventanas, barra de tareas, menús, arranque, pantalla azul |
 | `js/archivos.js` | Disco virtual con volúmenes montables (se guarda en el navegador) |
 | `js/ui.js` | Botones, casillas, deslizadores y los temas |
@@ -70,7 +75,7 @@ node tools/generar-iconos.js
 
 ## Añadir un programa
 
-1. Crea `js/apps/miapp.js` con `Apps.miapp = { titulo, icono, w, h, dibujar(v, x, y, w, h) { ... } }` y enlázalo en `index.html`.
+1. Crea `js/apps/miapp.js` con `Apps.miapp = { titulo, icono, w, h, dibujar(v, x, y, w, h) { ... } }` y enlázalo en `juego.html`.
 2. Añade su memoria y su coste de apertura en `Datos.APPS` (`js/nucleo/datos.js`).
 3. Añádelo a `PROGRAMAS` en `js/nucleo/juego.js` para que salga en el escritorio y en el menú Inicio.
 

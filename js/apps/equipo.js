@@ -97,7 +97,7 @@ Apps.equipo = {
   sistema(v, x, y, w, h) {
     UI.ctx.drawImage(Iconos.g.equipo, x + 4, y + 4, 96, 96);
     UI.texto('Catodo-95', x + 118, y + 6, UI.T.texto, { negrita: true, escala: 2 });
-    [['Pantalla', `${Sis.VW} × ${Sis.VH}`], ['Velocidad', `${Sis.fps} cuadros por segundo`], ['Vídeo', CRT.activo ? 'WebGL' : 'Básico, sin filtro CRT'], ['Archivos', `${Archivos.hijos('c').length} en Disco (C:)`]]
+    [['Usuario', (JSON.parse(localStorage.getItem('catodo.cuentas') || '{}')[Almacen.cuenta]?.nombre) || 'sin cuenta'], ['Pantalla', `${Sis.VW} × ${Sis.VH}`], ['Velocidad', `${Sis.fps} cuadros por segundo`], ['Vídeo', CRT.activo ? 'WebGL' : 'Básico, sin filtro CRT'], ['Archivos', `${Archivos.hijos('c').length} en Disco (C:)`]]
       .forEach(([a, b], i) => { UI.texto(a, x + 118, y + 40 + i * 15, '#606060'); UI.texto(b, x + 182, y + 40 + i * 15); });
     UI.grupo(x, y + 122, w, 68, 'Empezar de cero');
     UI.parrafo('Borra tus archivos, el progreso de las noches y los ajustes. El equipo vuelve a estar como al principio.', x + 12, y + 138, w - 136);

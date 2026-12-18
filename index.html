@@ -2,76 +2,23 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Catodo-95</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Catodo-95 · Llegar a casa</title>
+  <meta name="description" content="Catodo-95: cada noche, a las 02:11, el equipo se enciende solo.">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="img/icono-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="img/icono-16.png">
   <link rel="icon" type="image/svg+xml" href="img/icono.svg">
   <link rel="apple-touch-icon" href="img/icono-180.png">
-  <meta name="theme-color" content="#06121c">
-  <link rel="stylesheet" href="css/estilo.css">
+  <meta name="theme-color" content="#020306">
+  <link rel="stylesheet" href="css/entrada.css">
 </head>
 <body>
-  <canvas id="vista" tabindex="0" aria-label="Monitor antiguo con el escritorio Catodo-95, en una habitación"></canvas>
-  <!-- Subtítulos y la nota de Marcos vista de cerca: van encima del filtro CRT -->
-  <canvas id="capa" aria-hidden="true"></canvas>
-
-  <!-- Botones físicos del monitor: el dibujo lo hace escena.js, aquí solo está la zona que se pulsa -->
-  <button class="fisico" id="b-filtro" aria-label="Activar o quitar el filtro CRT" title="Activar o quitar el filtro CRT"></button>
-  <button class="fisico" id="b-degauss" aria-label="Desmagnetizar la pantalla" title="Desmagnetizar la pantalla"></button>
-  <button class="fisico" id="b-power" aria-label="Encender o apagar el monitor" title="Encender o apagar el monitor"></button>
-
-  <!-- Base -->
+  <!-- La entrada: el rellano, la puerta 412 y tus llaves (js/entrada/portal.js) -->
+  <canvas id="portal" tabindex="0" aria-label="Un rellano de noche y la puerta 412. Escribe tu nombre en la llave y la contraseña en la cadena para entrar."></canvas>
+  <!-- Lo que se escribe pasa por aquí: así funcionan los acentos y el teclado del móvil -->
+  <input id="teclado" aria-label="Lo que escribes: tu nombre, la contraseña o la palabra del felpudo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
   <script src="js/fuente.js"></script>
-  <script src="js/iconos.js"></script>
-  <script src="js/iconos_catodo.js"></script>
-  <script src="js/fondos.js"></script>
-  <script src="js/fondos_hallados.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/sonido.js"></script>
-  <script src="js/nucleo/bus.js"></script>
-  <script src="js/archivos.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/avisos.js"></script>
-  <!-- Núcleo del juego: datos y reglas sin interfaz, y lo que los une al escritorio -->
-  <script src="js/nucleo/datos.js"></script>
-  <script src="js/nucleo/campana.js"></script>
-  <script src="js/nucleo/volumen.js"></script>
-  <script src="js/nucleo/noche.js"></script>
-  <script src="js/nucleo/comandos.js"></script>
-  <script src="js/nucleo/casa.js"></script>
-  <script src="js/nucleo/juego.js"></script>
-  <script src="js/sistema.js"></script>
-  <!-- Programas del equipo -->
-  <script src="js/apps/explorador.js"></script>
-  <script src="js/apps/equipo.js"></script>
-  <script src="js/apps/bloc.js"></script>
-  <script src="js/apps/visor.js"></script>
-  <script src="js/apps/sucesos.js"></script>
-  <script src="js/apps/tareas.js"></script>
-  <script src="js/apps/consola.js"></script>
-  <script src="js/apps/sesion.js"></script>
-  <script src="js/apps/guia.js"></script>
-  <script src="js/apps/reproductor.js"></script>
-  <script src="js/apps/navegador.js"></script>
-  <script src="js/apps/desborde.js"></script>
-  <script src="js/apps/ada.js"></script>
-  <script src="js/apps/carta.js"></script>
-  <script src="js/apps/foro.js"></script>
-  <!-- La habitación y el monitor -->
-  <script src="js/ambiente.js"></script>
-  <script src="js/escena.js"></script>
-  <script src="js/cuarto.js"></script>
-  <script src="js/voz.js"></script>
-  <!-- La trama «Enfrente» (docs/PROPUESTA_ARG.md) -->
-  <script src="js/pistas.js"></script>
-  <script src="js/morse.js"></script>
-  <script src="js/telefono.js"></script>
-  <script src="js/cuaderno.js"></script>
-  <script src="js/cintas.js"></script>
-  <script src="js/exportar.js"></script>
-  <script src="js/crt.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/entrada/cuentas.js"></script>
+  <script src="js/entrada/portal.js"></script>
 </body>
 </html>

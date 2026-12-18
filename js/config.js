@@ -1,9 +1,17 @@
-/* Ajustes del equipo. Se guardan en el navegador (localStorage). */
-const Almacen = {
-  leer(k, def) { try { return JSON.parse(localStorage.getItem('catodo.' + k)) ?? def; } catch { return def; } },
-  guardar(k, v) { try { localStorage.setItem('catodo.' + k, JSON.stringify(v)); } catch { /* sin espacio o modo privado */ } },
-  borrarTodo() { try { Object.keys(localStorage).filter(k => k.startsWith('catodo.')).forEach(k => localStorage.removeItem(k)); } catch { } },
-};
+/* Ajustes del equipo. Se guardan en el navegador (localStorage), aparte para cada cuenta (js/entrada/cuentas.js). */
+const Almacen = (() => {
+  const cuenta = (() => { try { return localStorage.getItem('catodo.cuenta.activa'); } catch { return null; } })();
+  const pre = cuenta ? 'catodo.u.' + cuenta + '.' : 'catodo.';
+  return {
+    cuenta,
+    leer(k, def) { try { return JSON.parse(localStorage.getItem(pre + k)) ?? def; } catch { return def; } },
+    guardar(k, v) { try { localStorage.setItem(pre + k, JSON.stringify(v)); } catch { /* sin espacio o modo privado */ } },
+    // borra solo lo de esta cuenta: las demás cuentas del navegador siguen igual
+    borrarTodo() { try { Object.keys(localStorage).filter(k => k.startsWith(pre) && (cuenta || !k.startsWith('catodo.u.') && !/^catodo\.cuenta/.test(k))).forEach(k => localStorage.removeItem(k)); } catch { } },
+    // salir de casa: se guarda todo y se vuelve a la puerta
+    salir() { try { localStorage.removeItem('catodo.cuenta.activa'); } catch { } location.href = 'index.html'; },
+  };
+})();
 
 /* Controles del filtro: todos van de 0 a 100. Brillo, contraste y color son neutros en 50. */
 const CONTROLES_CRT = [

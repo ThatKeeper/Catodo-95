@@ -1,0 +1,28 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #020306;
+}
+
+#portal {
+  position: fixed;
+  inset: 0;
+  display: block;
+  outline: none;
+  touch-action: manipulation;
+  image-rendering: pixelated;
+}
+
+/* El campo existe para recibir el teclado (también el del móvil), pero no se ve: lo escrito se dibuja en la escena */
+#teclado {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  font-size: 16px; /* evita que el móvil haga zoom al escribir */
+}

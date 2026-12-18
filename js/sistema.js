@@ -222,9 +222,17 @@ const Sis = (() => {
     { t: 'Este equipo', icono: 'equipo', fn: () => abrir('equipo') },
     null,
     { t: document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa', icono: 'pantalla', fn: pantallaCompleta },
+    { t: 'Salir de casa', icono: 'atras', fn: salirDeCasa },
     ...(Juego.noche ? [{ t: 'Apagar el equipo', icono: 'apagar', negrita: true, fn: () => Juego.apagar() }]
       : [{ t: 'Esperar a las 02:11', icono: 'sesion', fn: () => Juego.empezar() }, { t: 'Reiniciar', icono: 'reiniciar', fn: arrancar }, { t: 'Apagar', icono: 'apagar', fn: () => Monitor.alternar() }]),
   ], true);
+  // cerrar la sesión: se guarda todo (también la noche a medias) y se vuelve a la puerta del piso
+  function salirDeCasa() {
+    mensaje('Salir de casa', Juego.noche ? 'La noche se queda a medias, tal como está. Al volver, seguirá donde la dejaste. ¿Salir?' : '¿Salir y cerrar con llave?', 'aviso', [['Salir', () => {
+      Casa.guardar(); if (Juego.noche) Casa.guardarNoche(Juego.noche); Archivos.guardar(); Almacen.guardar('config', Config);
+      setTimeout(() => Almacen.salir(), 300);
+    }], ['Cancelar']]);
+  }
   // el navegador la exige dentro de un gesto del usuario; si la niega, se avisa
   function pantallaCompleta() {
     const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
