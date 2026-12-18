@@ -40,9 +40,13 @@ const Guia = (() => {
     const i = PASOS.findIndex(p => !p.hecho());
     return i < 0 ? null : { t: PASOS[i].texto(), paso: i };
   }
+  // Lo que ha dicho la nota, paso a paso: se puede volver atrás y, al terminar, se queda en una esquina del escritorio
+  const historial = () => M().guiaPasos ||= {};
+  const paginas = () => Object.entries(historial()).sort(([a], [b]) => (a === 'fin' ? 99 : +a) - (b === 'fin' ? 99 : +b)).map(([k, t]) => ({ k, t }));
+  const archivada = () => ['hecho', 'saltado'].includes(M().tutorial);
   return {
     get aviso() { return aviso; }, get activa() { return activa(); },
-    texto,
+    texto, paginas, archivada,
     // Cada cuadro: anota lo que ha pasado, abre la nota si cambia de paso y detecta los avisos
     actualizar() {
       if (Sis.estado !== 'escritorio') return;
@@ -57,36 +61,66 @@ const Guia = (() => {
         for (const a of AVISOS) if (!n.tut['a_' + a.id] && a.si()) { n.tut['a_' + a.id] = 1; aviso = a.texto; this.mostrar(true); }
       }
       const t = texto(), clave = t && (t.fin ? 'fin' : t.paso);
+      // cada paso se guarda tal como se leyó, para poder volver a él
+      if (t && historial()[clave] !== t.t) { historial()[clave] = t.t; Casa.guardar(); }
       if (clave !== ultimo) { ultimo = clave; aviso = null; if (t) this.mostrar(true); }
     },
     mostrar(sonar) {
       const v = Sis.abrir('guia', undefined, true);
-      if (v && sonar) { v.e.brillo = 1; Sonido.tono(1320, 0, .06, .05, 'triangle'); Sonido.tono(1760, .07, .1, .05, 'triangle'); }
+      if (v && sonar) { v.e.brillo = 1; v.e.ver = null; Sonido.tono(1320, 0, .06, .05, 'triangle'); Sonido.tono(1760, .07, .1, .05, 'triangle'); }
     },
-    terminar(como) { M().tutorial = como; Casa.guardar(); const v = Sis.ventanas.find(v => v.app === 'guia'); if (v) Sis.cerrar(v); },
+    terminar(como) { M().tutorial = como; Casa.guardar(); const v = Sis.ventanas.find(v => v.app === 'guia'); if (v) Sis.cerrar(v); Sonido.tono(880, 0, .05, .04, 'triangle'); },
+    // la nota, ya terminada, pegada arriba a la derecha del escritorio: un clic la vuelve a abrir
+    esquina() {
+      if (!archivada() || !paginas().length) return false;
+      const w = 38, h = 34, x = Sis.VW - w - 8, y = 8, enc = UI.sobre(x, y, w, h);
+      UI.rect(x + 2, y + 3, w, h, '#00000050');
+      UI.rect(x, y, w, h, enc ? '#fff8b8' : '#fff0a0'); UI.rect(x, y, w, 4, '#ece07c'); UI.rect(x + w - 7, y + h - 7, 7, 7, '#ece07c');
+      UI.rect(x + (w >> 1) - 6, y - 2, 12, 4, 'rgba(220,230,240,.75)');
+      for (let i = 0; i < 4; i++) UI.rect(x + 5, y + 9 + i * 5, 18 + (i * 7) % 11, 1, '#7c7c9c');
+      UI.texto('M.', x + w - 15, y + h - 13, '#203060', { negrita: true });
+      if (enc) UI.ayuda = 'La nota de Marcos: clic para volver a leerla';
+      if (enc && UI.pulsado) { const v = Sis.abrir('guia', undefined, true); if (v) v.e.ver = paginas().length - 1; UI.pulsado = false; }
+      return enc;
+    },
   };
 })();
 
-// La ventana: una nota adhesiva amarilla, abajo a la izquierda. No ocupa memoria ni cuesta tiempo
+// La ventana: una nota adhesiva amarilla, abajo a la izquierda. No ocupa memoria ni cuesta tiempo.
+// Con < y > se vuelve a los pasos anteriores; ya terminada, se lee entera y se manda a su esquina
 Apps.guia = {
-  titulo: 'nota de Marcos', icono: 'texto', w: 214, h: 150, unica: true,
-  crear: () => ({ brillo: 0 }),
+  titulo: 'nota de Marcos', icono: 'texto', w: 232, h: 150, unica: true,
+  crear: () => ({ brillo: 0, ver: null }),
   dibujar(v, x, y, w, h) {
-    const t = Guia.texto();
-    if (!t) { Sis.cerrar(v, true); return; }
-    const texto = Guia.aviso ? Guia.aviso + '\n\n' + t.t : t.t, l = Fuente.lineas(texto, w - 20);
+    const vivo = Guia.texto(), pags = Guia.paginas();
+    if (!vivo && !pags.length) { Sis.cerrar(v, true); return; }
+    const e = v.e;
+    if (!vivo && e.ver === null) e.ver = pags.length - 1;
+    // qué página se ve: la de ahora o una anterior
+    const kVivo = vivo && (vivo.fin ? 'fin' : String(vivo.paso)), iVivo = vivo ? pags.findIndex(p => p.k === kVivo) : -1;
+    if (e.ver !== null && (e.ver >= pags.length || e.ver === iVivo)) e.ver = e.ver >= pags.length ? pags.length - 1 : null;
+    const pasada = e.ver !== null, pag = pasada ? pags[e.ver] : null;
+    const cuerpo = pasada ? pag.t : Guia.aviso ? Guia.aviso + '\n\n' + vivo.t : vivo.t, l = Fuente.lineas(cuerpo, w - 20);
     // la ventana crece con el texto y se queda pegada abajo a la izquierda si no la has movido
     const alto = Math.min(Sis.VH - UI.T.barra - 10, l.length * 12 + 64);
     if (v.h !== alto) { if (!v.movida) v.y = Sis.VH - UI.T.barra - alto - 4; v.h = alto; }
     if (!v.colocada) { v.colocada = true; v.x = 84; v.y = Sis.VH - UI.T.barra - alto - 4; }
     if (UI.abajo && UI.activo === v.id + 'mover') v.movida = true;
-    UI.rect(x, y, w, h, '#fff6a8');
+    UI.rect(x, y, w, h, pasada ? '#fbf0b0' : '#fff6a8');
     for (let i = y + 22; i < y + h - 30; i += 12) UI.rect(x + 4, i + 11, w - 8, 1, '#ece08c');
     UI.rect(x, y, w, 3, '#f0e070');
-    if (v.e.brillo > 0) { UI.marco(x, y, w, h, `rgba(255,150,40,${v.e.brillo})`); UI.marco(x + 1, y + 1, w - 2, h - 2, `rgba(255,150,40,${v.e.brillo})`); v.e.brillo = Math.max(0, v.e.brillo - .02); }
-    l.forEach((r, i) => UI.texto(r.s, x + 10, y + 8 + i * 12, Guia.aviso && i < Fuente.lineas(Guia.aviso, w - 20).length ? '#b03010' : '#203060'));
-    if (t.paso !== undefined) UI.texto(`paso ${t.paso + 1} de 9`, x + 10, y + h - 21, '#a09040');
-    if (t.fin) { if (UI.boton(v.id + 'ok', x + w - 90, y + h - 26, 82, 21, 'Entendido')) Guia.terminar('hecho'); }
-    else if (UI.boton(v.id + 'no', x + w - 118, y + h - 26, 110, 21, 'No necesito ayuda', { ayuda: 'Quita la nota. No volverá a salir.' })) Sis.mensaje('nota de Marcos', '¿Quitar la nota? No volverá a salir.', 'info', [['Quitar', () => Guia.terminar('saltado')], ['Cancelar']]);
+    if (e.brillo > 0) { UI.marco(x, y, w, h, `rgba(255,150,40,${e.brillo})`); UI.marco(x + 1, y + 1, w - 2, h - 2, `rgba(255,150,40,${e.brillo})`); e.brillo = Math.max(0, e.brillo - .02); }
+    const rojas = !pasada && Guia.aviso ? Fuente.lineas(Guia.aviso, w - 20).length : 0;
+    l.forEach((r, i) => UI.texto(r.s, x + 10, y + 8 + i * 12, i < rojas ? '#b03010' : pasada ? '#505878' : '#203060'));
+    // abajo: volver atrás y adelante entre los pasos
+    const i = pasada ? e.ver : iVivo, ultimo = vivo ? iVivo : pags.length - 1, by = y + h - 26;
+    if (UI.boton(v.id + 'at', x + 8, by, 20, 21, '<', { off: i <= 0, ayuda: 'El paso anterior' })) { e.ver = Math.max(0, i - 1); Sonido.clic(); }
+    if (UI.boton(v.id + 'ad', x + 30, by, 20, 21, '>', { off: i < 0 || i >= ultimo, ayuda: 'El paso siguiente' })) { e.ver = i + 1 >= ultimo && vivo ? null : i + 1; Sonido.clic(); }
+    const k = pasada ? pag.k : kVivo, etiqueta = k === 'fin' ? 'despedida' : `paso ${+k + 1} de 9`;
+    UI.texto(etiqueta, x + 56, Fuente.centroY(by, 21), '#a09040');
+    if (!vivo) { if (UI.boton(v.id + 'esq', x + w - 92, by, 84, 21, 'A la esquina', { ayuda: 'Se queda pegada arriba a la derecha del escritorio' })) Sis.cerrar(v); }
+    else if (pasada) { if (UI.boton(v.id + 'hoy', x + w - 92, by, 84, 21, 'Volver', { ayuda: 'Al paso de ahora' })) e.ver = null; }
+    else if (vivo.fin) { if (UI.boton(v.id + 'ok', x + w - 92, by, 84, 21, 'Entendido', { ayuda: 'La nota se queda en una esquina del escritorio' })) Guia.terminar('hecho'); }
+    else if (UI.boton(v.id + 'no', x + w - 118, by, 110, 21, 'No necesito ayuda', { ayuda: 'Quita la nota. Se queda en una esquina del escritorio por si la quieres releer.' })) Sis.mensaje('nota de Marcos', '¿Quitar la nota? Se quedará en una esquina del escritorio, por si quieres releerla.', 'info', [['Quitar', () => Guia.terminar('saltado')], ['Cancelar']]);
   },
 };

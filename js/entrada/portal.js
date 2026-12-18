@@ -157,6 +157,8 @@
     else if (S.estado === 'oscuro' && e.key.length === 1) encender();
   });
   campo.addEventListener('input', () => SON.lapiz());
+  // lo escrito se dibuja con el cursor siempre al final: las flechas no lo mueven a otro sitio
+  campo.addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault(); });
 
   /* --- Dibujo de la escena --- */
   function pared() {
@@ -270,7 +272,18 @@
     const w = Fuente.ancho(s) + 12; r(x, y, w, 13, '#1c2a34'); r(x, y, w, 1, '#4c6c80'); tx(s, x + 6, y + 3, '#d8f0f8');
     botones.push({ z: [x, y, w, 13], fn }); return w;
   }
-  function cursor(x, y, col) { if (Math.floor(S.t0 * 2) % 2) r(x, y, 1, 8, col); }
+  function cursor(x, y, col, alto = 8) { if (Math.floor(S.t0 * 2) % 2) r(x, y, 1, alto, col); }
+  // Lo que se escribe a mano: siempre del mismo tamaño y dentro de su hueco. Si no cabe, se ve el final
+  // (como en un campo de texto de verdad) y una flechita avisa de que hay más a la izquierda
+  function aMano(v, x, y, ancho, col) {
+    let s = v;
+    while (s && Fuente.ancho(s, true) * 2 + 3 > ancho) s = s.slice(1);
+    g.save(); g.beginPath(); g.rect(x - 1, y - 8, ancho + 2, 30); g.clip();
+    tx(s, x, y, col, { negrita: true, escala: 2 });
+    g.restore();
+    if (s.length < v.length) { r(x - 5, y + 6, 1, 3, col); r(x - 4, y + 5, 1, 5, col); }
+    cursor(x + Fuente.ancho(s, true) * 2 + 1, y, col, 14);
+  }
   function cerca(t) {
     const e = S.estado, v = campo.value;
     if (e === 'llaves') {
@@ -279,8 +292,7 @@
       disco(X + 10, Y + 25, 3, '#c8bc98'); disco(X + 10, Y + 25, 2, '#2c2418');
       for (let i = 0; i < 3; i++) r(X + 20, Y + 18 + i * 12, 108, 1, '#d8ccb0');
       tx('Esta llave es de:', X + 20, Y + 6, '#8c7c5c');
-      const e2 = Fuente.ancho(v, true) * 2 <= 104 ? 2 : 1, w = Fuente.ancho(v, true) * e2;
-      tx(v, X + 20, Y + (e2 === 2 ? 20 : 24), '#2c3c8c', { negrita: true, escala: e2 }); cursor(X + 21 + w, Y + 22, '#2c3c8c');
+      aMano(v, X + 22, Y + 17, 104, '#2c3c8c');
       boton('meter', 'Meter la llave', X + 20, Y + 43, seguir);
     }
     if (e === 'nofit') {
@@ -296,8 +308,11 @@
       r(X + 6, Y + 6, 116, 1, '#f0d880');
       tx(e === 'registro-repite' ? 'Repite la contraseña' : e === 'cadena' ? `Contraseña de ${Fuente.recortar(Cuentas.nombre(S.usuario), 50)}` : 'Contraseña nueva', X + 8, Y + 8, '#3c2c10');
       r(X + 8, Y + 20, 112, 14, '#1c1808'); r(X + 8, Y + 20, 112, 1, '#000000');
-      for (let i = 0; i < Math.min(v.length, 18); i++) r(X + 12 + i * 6, Y + 25, 4, 4, '#ffd75e');
-      cursor(X + 12 + Math.min(v.length, 18) * 6, Y + 23, '#ffd75e');
+      // como mucho caben 17 puntos: si hay más, se ven los últimos y una flechita a la izquierda
+      const n = Math.min(v.length, 17);
+      for (let i = 0; i < n; i++) r(X + 14 + i * 6, Y + 25, 4, 4, '#ffd75e');
+      if (v.length > 17) { r(X + 10, Y + 26, 1, 2, '#ffd75e'); r(X + 11, Y + 25, 1, 4, '#ffd75e'); }
+      cursor(X + 14 + n * 6, Y + 23, '#ffd75e');
       if (e === 'cadena') { const w = boton('soltar', 'Soltar la cadena', X + 8, Y + 40, seguir); boton('olvido', 'La olvidé', X + 12 + w, Y + 40, () => ir('felpudo')); }
       else boton('ok', 'Seguir', X + 8, Y + 40, seguir);
     }
@@ -305,8 +320,7 @@
       const X = 92, Y = 112; panel(X, Y, 136, 58, '#f4f0e4', '#d8d0c0');
       for (let i = 0; i < 4; i++) r(X + 6, Y + 18 + i * 10, 124, 1, '#c8d4e8');
       tx(e === 'felpudo' ? '¿Qué escondiste aquí?' : 'Bajo el felpudo escribo:', X + 8, Y + 6, '#8c3c2c');
-      const e2 = Fuente.ancho(v, true) * 2 <= 120 ? 2 : 1;
-      tx(v, X + 8, Y + 22, '#2c3c8c', { negrita: true, escala: e2 }); cursor(X + 9 + Fuente.ancho(v, true) * e2, Y + 24, '#2c3c8c');
+      aMano(v, X + 10, Y + 19, 118, '#2c3c8c');
       boton('ok', e === 'felpudo' ? 'Comprobar' : 'Esconderla', X + 8, Y + 42, seguir);
     }
   }

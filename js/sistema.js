@@ -81,10 +81,9 @@ const Sis = (() => {
         if (t.k === 'Escape') { cerrar(v); return; }
         UI.editar(c, t.pegar ? { pegar: t.pegar.replace(/\n/g, '') } : t);
       }
-      const fy = y + 14 + th, ver = e.oculto ? '*'.repeat(c.s.length) : c.s;
+      const fy = y + 14 + th;
       UI.campo(x + 54, fy, w - 68, 18);
-      UI.texto(ver, x + 58, Fuente.centroY(fy, 18), '#000000');
-      if (UI.t % 1 < .5) UI.rect(x + 58 + Fuente.ancho(ver.slice(0, c.c)) + 1, fy + 4, 1, 10, '#000000');
+      UI.linea(c, x + 54, fy, w - 68, 18, { oculto: e.oculto });
       if (UI.boton(v.id + 'a', x + w - 160, y + h - 28, 72, 21, 'Aceptar')) { cerrar(v); e.fn(c.s); }
       if (UI.boton(v.id + 'c', x + w - 82, y + h - 28, 72, 21, 'Cancelar')) cerrar(v);
     },
@@ -261,6 +260,8 @@ const Sis = (() => {
       // secuela de una pantalla azul: un icono que ya no se dibuja bien
       if (i === 1 && Casa.datos.secuelas.includes('icono')) { ctx.globalAlpha = .5; ctx.globalCompositeOperation = 'lighter'; UI.icono(ic.icono(), x + 18 + (UI.t * 7 % 3 | 0), y, true); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; UI.rect(x + 18, y + 12 + (UI.t * 5 % 18 | 0), 32, 2, '#ff3a4a80'); }
     });
+    // la nota de Marcos, ya terminada, pegada en la esquina
+    if (Guia.esquina()) tocado = true;
     if (UI.capa === 'escritorio' && !tocado) {
       if (UI.pulsado) selIcono = -1;
       if (UI.derecho) abrirMenu(UI.mx, UI.my, [

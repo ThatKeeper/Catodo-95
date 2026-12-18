@@ -64,10 +64,7 @@ Apps.bloc = {
         const fx = x + 100, fw = w - 186, c = e.palabra;
         UI.campo(fx, py + 15, fw, 19);
         if (UI.sobre(fx, py + 15, fw, 19)) { UI.cursor = 'texto'; if (UI.pulsado) e.foco = 'palabra'; }
-        UI.recorte(fx + 2, py + 15, fw - 4, 19, () => {
-          UI.texto(c.s || (e.foco === 'palabra' ? '' : 'palabra que falta'), fx + 4, Fuente.centroY(py + 15, 19), c.s ? '#000000' : '#909090');
-          if (e.foco === 'palabra' && UI.t % 1 < .5) UI.rect(fx + 4 + Fuente.ancho(c.s.slice(0, c.c)) + 1, py + 19, 1, 11, '#000000');
-        });
+        UI.linea(c, fx, py + 15, fw, 19, { foco: e.foco === 'palabra', vacio: 'palabra que falta' });
         let probar = false;
         if (e.foco === 'palabra') for (const t of UI.teclas) { if (t.k === 'Enter') probar = true; else UI.editar(c, t.pegar ? { pegar: t.pegar.replace(/\n/g, '') } : t); }
         if (UI.boton(v.id + 'pal', x + w - 80, py + 14, 72, 21, 'Comprobar', { off: !c.s.trim(), ayuda: 'Comprueba la palabra. 2 min.' }) || (probar && c.s.trim())) {

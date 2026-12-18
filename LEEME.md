@@ -26,7 +26,7 @@ Las cuentas viven en el navegador (sin servidor): cada una tiene su partida, sus
 | `js/nucleo/casa.js` | Progresión permanente y guardado con firma y copia |
 | `js/nucleo/juego.js` | Une las reglas con el escritorio: empezar, guardar, reanudar y el amanecer |
 | `js/nucleo/bus.js` | Sucesos entre módulos |
-| `js/apps/guia.js` | La nota de Marcos: tutorial guiado de la primera noche |
+| `js/apps/guia.js` | La nota de Marcos: tutorial guiado de la primera noche. Con < y > se vuelve a los pasos anteriores; al terminar se queda pegada arriba a la derecha del escritorio |
 | `js/apps/*.js` | Programas: Explorador, Bloc, Administrador de tareas, CATODO.COM, Sesión nocturna, Reproductor, Cátodo Net, Desborde, ada... |
 | `index.html`, `js/entrada/` | **La entrada**: el rellano, la llave y la cadena (`portal.js`) y las cuentas (`cuentas.js`) |
 | `juego.html` | El juego. Sin sesión abierta, manda a la entrada |

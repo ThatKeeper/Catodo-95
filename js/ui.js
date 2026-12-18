@@ -160,6 +160,15 @@ const UI = {
   },
 
   /* --- Edición de texto: obj = { s, c } (texto y posición del cursor) --- */
+  // Una línea de texto editable: el texto nunca se sale del campo; si no cabe, se desplaza para que el cursor se vea
+  linea(obj, x, y, w, h, { oculto = false, foco = true, vacio = '', color = '#000000' } = {}) {
+    const ver = oculto ? '*'.repeat(obj.s.length) : obj.s, ancho = w - 9, antes = Fuente.ancho(ver.slice(0, obj.c));
+    obj.off = Math.max(0, antes - ancho, Math.min(obj.off || 0, antes));
+    this.recorte(x + 2, y + 1, w - 4, h - 2, () => {
+      this.texto(ver || (foco ? '' : vacio), x + 4 - obj.off, Fuente.centroY(y, h), ver ? color : '#909090');
+      if (foco && this.t % 1 < .5) this.rect(x + 4 + antes - obj.off, y + 4, 1, h - 8, color);
+    });
+  },
   editar(obj, t) {
     const { s, c } = obj;
     const pon = x => { obj.s = s.slice(0, c) + x + s.slice(c); obj.c = c + x.length; return true; };
