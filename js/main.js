@@ -41,11 +41,17 @@ function mover(e) {
   vista.style.cursor = p.dentro && Monitor.encendido ? 'none' : !UI.abajo && enCuarto(e) ? 'pointer' : 'default';
   return p.dentro;
 }
-vista.addEventListener('pointermove', mover);
+vista.addEventListener('pointermove', e => { if (Cuarto.arrastrando) { Cuarto.arrastrar(e.clientX / L.P); vista.style.cursor = 'grabbing'; return; } mover(e); });
 vista.addEventListener('pointerleave', () => { if (!UI.abajo) UI.visible = false; });
 vista.addEventListener('pointerdown', e => {
   Sonido.despertar(); Sonido.ajustar(Monitor.encendido); vista.focus();
-  if (!mover(e)) { if (e.button === 0) Cuarto.tocar(enCuarto(e)); return; }
+  if (!mover(e)) {
+    if (e.button !== 0) return;
+    // lo de la mesa se agarra (y si no se mueve, es un clic); lo demás se toca
+    const id = enCuarto(e);
+    if (Cuarto.agarrar(id, e.clientX / L.P)) vista.setPointerCapture(e.pointerId); else Cuarto.tocar(id);
+    return;
+  }
   if (!Monitor.encendido) return;
   if (e.button === 2) { UI.derecho = true; return; }
   if (e.button !== 0) return;
@@ -55,7 +61,7 @@ vista.addEventListener('pointerdown', e => {
   ultimo = { t: UI.doble ? 0 : t, x: UI.mx, y: UI.my };
   UI.abajo = UI.pulsado = true;
 });
-const soltar = e => { if (UI.abajo) { mover(e); UI.abajo = false; UI.soltado = true; } };
+const soltar = e => { if (Cuarto.arrastrando) { Cuarto.soltar(); mover(e); return; } if (UI.abajo) { mover(e); UI.abajo = false; UI.soltado = true; } };
 vista.addEventListener('pointerup', soltar);
 vista.addEventListener('pointercancel', soltar);
 vista.addEventListener('contextmenu', e => e.preventDefault());
@@ -101,7 +107,7 @@ function bucle(ahora) {
   const dt = Math.min(.1, Math.max(0, (ahora - antes) / 1000));
   antes = ahora;
   Monitor.paso(dt);
-  try { Ambiente.paso(dt); } catch (err) { console.error(err); }
+  try { Ambiente.paso(dt); Voz.paso(dt); } catch (err) { console.error(err); }
   try { Sis.cuadro(dt); Guia.actualizar(); Cuarto.sobrePantalla(Sis.lienzo.getContext('2d'), Sis.VW, Sis.VH); } catch (err) { console.error(err); } // un error no debe parar el bucle
   if (Config.distancia !== distancia) { distancia = Config.distancia; medir(); }
   const t = ahora / 1000, clave = [Config.filtro, Monitor.encendido, Monitor.boton, Ambiente.clave(), Escena.claveAnim(Ambiente.e, t)].join();

@@ -163,7 +163,7 @@ const Ambiente = (() => {
   }
 
   // Lo que pasa en la noche también se nota en el cuarto
-  Bus.on('noche.suceso', k => {
+  Bus.on('noche.suceso', ([k]) => {
     if (k === 'corte') { enCorte = 1.4; e.susto = 1; }
     if (k === 'cuelgue' || k === 'azul') e.susto = 1;
     if (k === 'sonido' && !suave()) e.parpadeo = .2;

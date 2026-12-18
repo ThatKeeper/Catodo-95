@@ -83,7 +83,7 @@ Apps.explorador = {
     if (!Juego.noche) return Sis.mensaje('Reparar', 'Solo se puede reparar durante la sesión nocturna.');
     const r = Noche.reparar(Juego.noche, n.id);
     Juego.accion(Datos.COSTES.reparar);
-    if (/completo/.test(r)) Sonido.exito(); else if (/No hay/.test(r)) Sonido.error();
+    if (/completo/.test(r)) { Sonido.exito(); Bus.emit('fragmento.reparado', n); } else if (/No hay/.test(r)) Sonido.error();
     Sis.mensaje('Reparar ' + n.nombre, r, /completo/.test(r) ? 'info' : 'aviso');
   },
   menuArchivo(v, n) {

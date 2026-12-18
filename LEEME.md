@@ -32,6 +32,7 @@ Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para emp
 | `js/crt.js`, `js/escena.js` | Filtro CRT (WebGL), habitación y monitor |
 | `js/ambiente.js` | La hora del cuarto, la luz, la bruma, la lluvia y los sonidos de fuera; lo raro que pasa de noche |
 | `js/cuarto.js` | Lo que se toca fuera de la pantalla, los subtítulos y la nota de Marcos vista de cerca |
+| `js/voz.js` | **Lo que piensa el personaje**: comentarios al tocar y mover cosas, en los sucesos de la noche y sueltos, por tramos de la historia |
 | `js/iconos.js`, `js/iconos_catodo.js`, `js/fuente.js`, `js/fondos*.js` | Iconos, letra y fondos, dibujados por código |
 | `img/`, `favicon.ico` | Icono de la aplicación y favicon |
 | `docs/` | Propuesta de diseño, lore y bocetos del icono |
@@ -40,7 +41,7 @@ Para jugar, abre `index.html` con doble clic. No hay que instalar nada. Para emp
 
 La habitación sigue la hora: fuera de la sesión, la del reloj del ordenador; durante la sesión 412, la de la noche (cada acción que gasta minutos también mueve el cielo). Hay día, atardecer, noche y amanecer, con bruma de madrugada, y algunos días llueve (de noche, con la condición *Tormenta*, hay rayos).
 
-Casi todo se puede tocar con el ratón: la ventana (mirar fuera, y otra vez para bajar la persiana), la bombilla, la nota de Marcos con las teclas (se lee de cerca y tiene algo detrás), el reloj, el calendario, la planta, los disquetes, la taza, el joystick y el propio monitor. Lo que se descubre se cuenta en subtítulos. Lo raro solo pasa durante la sesión y casi nunca; con *reducir movimiento* activado en el sistema, no pasa.
+Casi todo se puede tocar con el ratón: la ventana (mirar fuera, y otra vez para bajar la persiana), la bombilla, la nota de Marcos con las teclas (se lee de cerca y tiene algo detrás), el reloj, el calendario, la planta, los disquetes, la taza, el joystick y el propio monitor. Lo que hay en la mesa (planta, disquetes, taza, joystick) se puede agarrar y mover de lado. Al alejarte de la pantalla se ven el teclado, que marca las teclas que pulsas, y el ratón, que sigue al puntero. El personaje lo comenta todo en subtítulos: lo que toca, lo que pasa en la sesión (anomalías, calor, cortes, reparaciones, el amanecer) y, de vez en cuando, algo suelto durante la noche. Lo que dice cambia según lo avanzada que esté la historia. Lo raro solo pasa durante la sesión y casi nunca; con *reducir movimiento* activado en el sistema, no pasa.
 
 ## Pruebas
 

@@ -72,7 +72,7 @@ Apps.bloc = {
         if (e.foco === 'palabra') for (const t of UI.teclas) { if (t.k === 'Enter') probar = true; else UI.editar(c, t.pegar ? { pegar: t.pegar.replace(/\n/g, '') } : t); }
         if (UI.boton(v.id + 'pal', x + w - 80, py + 14, 72, 21, 'Comprobar', { off: !c.s.trim(), ayuda: 'Comprueba la palabra. 2 min.' }) || (probar && c.s.trim())) {
           Juego.accion(Datos.COSTES.palabra);
-          if (Noche.palabra(Juego.noche, f.id, c.s)) { Sonido.exito(); c.s = ''; c.c = 0; e.foco = null; } else { Sonido.error(); Sis.mensaje('Palabra', 'La firma del sector no coincide con esa palabra.', 'aviso'); }
+          if (Noche.palabra(Juego.noche, f.id, c.s)) { Sonido.exito(); Bus.emit('palabra.ok', f); c.s = ''; c.c = 0; e.foco = null; } else { Sonido.error(); Sis.mensaje('Palabra', 'La firma del sector no coincide con esa palabra.', 'aviso'); }
         }
       }
     }

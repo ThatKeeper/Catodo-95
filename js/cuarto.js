@@ -5,77 +5,83 @@
 const Cuarto = (() => {
   const capa = document.getElementById('capa'), g = capa.getContext('2d');
   const sub = { texto: '', t: 0, dura: 0 };
-  let nota = null, golpes = [], disquete = 0, joy = [], ventanaMirada = -1e9, limpio = true;
+  let nota = null, golpes = [], joy = [], ventanaMirada = -1e9, limpio = true, agarre = null;
   const A = () => Ambiente.e;
   const cap = () => Casa.capitulo;
-  const elegir = l => l[Math.floor(Math.random() * l.length)];
 
-  function decir(texto, dura) { sub.texto = texto; sub.t = 0; sub.dura = dura || 2.4 + texto.length * .055; }
+  function decir(texto, dura) { if (!texto) return; sub.texto = texto; sub.t = 0; sub.dura = dura || 2.4 + texto.length * .055; }
+  const voz = id => decir(Voz.tocar(id));
 
-  /* --- Lo que se dice de cada cosa --- */
-  const DISQUETES = [
-    'Un disquete azul. En la etiqueta: «copias 2006».',
-    'Un disquete rojo: «DESBORDE 1.0 · disco 1 de 1». La letra es de E.',
-    'Un disquete negro sin etiqueta. Está templado, como si acabaran de sacarlo.',
-    'Un disquete verde: «ADA · NO BORRAR». Alguien escribió debajo, más pequeño: «no es tuyo».',
-  ];
+  /* --- Qué pasa al tocar cada cosa. Lo que dice el personaje está en voz.js --- */
   const TOCAR = {
     ventana() {
       if (Ambiente.mirarFuera()) { decir('Había alguien en la ventana de enfrente. Se ha apagado la luz.'); ventanaMirada = -1e9; return; }
       const e = A();
+      // con la persiana bajada, o si acabas de mirar, el clic mueve la persiana
       if (e.persianaObj || performance.now() - ventanaMirada < 5000) {
         Ambiente.alternarPersiana(); Sonido.tono(320, 0, .25, .03, 'sawtooth', 180); ventanaMirada = -1e9;
-        if (!e.persianaObj && e.sesion) decir('La luz de enfrente sigue encendida.');
+        voz(e.persianaObj ? 'bajarPersiana' : 'subirPersiana');
         return;
       }
       ventanaMirada = performance.now();
-      const n = e.sesion ? ['La ventana de enfrente tiene la luz encendida. Como siempre a esta hora.', 'La calle está vacía. La farola hace un ruido que no se oye desde aquí.', 'No pasa ni un coche. A esta hora nunca pasa ninguno.']
-        : e.lluvia > .3 ? ['Llueve. Las gotas bajan torcidas por el cristal.', 'Llueve sobre los tejados de enfrente.']
-        : e.noche ? ['Es de noche. Hay luz en algunas ventanas de enfrente.', 'La farola de la calle está encendida.']
-        : e.min < 480 ? ['Está amaneciendo.'] : e.min > 1140 ? ['Se está haciendo de noche.'] : ['Fuera hace un día normal.', 'Los tejados de enfrente. Una antena torcida.'];
-      decir(elegir(n) + (e.persianaObj ? '' : '  (otra vez: bajar la persiana)'));
+      decir(Voz.tocar('ventana') + (Casa.datos.marcas.persiana ? '' : '  (otra vez: bajar la persiana)'));
+      Casa.datos.marcas.persiana = 1;
     },
     bombilla() {
       Ambiente.alternarBombilla(); Sonido.tono(2600, 0, .015, .05, 'square'); Sonido.tono(900, .03, .02, .04, 'square');
-      if (A().bombilla && A().sesion && Math.random() < .3) setTimeout(() => decir('La bombilla tarda en encenderse del todo.'), 300);
+      if (Math.random() < .6) voz(A().bombilla ? 'encender' : 'apagar');
     },
-    reloj() {
-      const e = A();
-      decir(e.sesion ? 'El reloj de pared marca las 02:11. La aguja de los segundos tiembla, pero no avanza.' : `El reloj de pared marca las ${Ambiente.hhmm(e.min)}.`);
-    },
-    calendario() { decir(cap() >= 2 ? 'Abril de 2007. Tachados hasta el 10. El 11, rodeado. Nadie pasó la hoja.' : 'Un calendario de abril de 2007. Alguien tachó los días hasta el 10 y rodeó el 11.'); },
-    planta() {
-      Escena.anim.planta = performance.now(); Sonido.tono(5200, 0, .05, .01, 'sine', 3000);
-      const e = A();
-      decir(e.sesion ? 'Las hojas están giradas hacia la pantalla. No hacia la ventana.' : e.noche ? 'La planta. Alguien la sigue regando.' : 'La planta busca la luz de la ventana.');
-    },
-    disquetes() {
-      Escena.anim.disquete = performance.now(); Sonido.tono(180, 0, .04, .05, 'square', 120);
-      decir(DISQUETES[disquete++ % DISQUETES.length]);
-    },
-    taza() {
-      const e = A();
-      decir(e.sesion ? 'El café está frío. No recuerdas habértelo servido.' : e.min > 390 && e.min < 640 ? 'Café recién hecho.' : 'Queda un poco de café. Está frío.');
-    },
+    reloj() { voz('reloj'); },
+    calendario() { voz('calendario'); Sonido.tono(1800, 0, .03, .015, 'sine', 900); },
+    planta() { Escena.anim.planta = performance.now(); Sonido.tono(5200, 0, .05, .01, 'sine', 3000); voz('planta'); },
+    disquetes() { Escena.anim.disquete = performance.now(); Sonido.tono(180, 0, .04, .05, 'square', 120); voz('disquetes'); },
+    taza() { Escena.anim.taza = performance.now(); Sonido.tono(2900, 0, .06, .02, 'sine', 2700); voz('taza'); },
     joystick() {
       Escena.anim.joystick = performance.now(); Escena.anim.joyDir = -(Escena.anim.joyDir || 1);
       Sonido.tono(660, 0, .05, .04, 'square'); Sonido.tono(990, .05, .05, .03, 'square');
       const ahora = performance.now(); joy = joy.filter(t => ahora - t < 3000).concat(ahora);
-      if (joy.length === 6) decir(A().sesion ? 'El botón rojo está gastado. Alguien lo pulsaba mucho más que tú.' : 'El botón rojo está gastado de tanto pulsarlo.');
+      if (joy.length === 1 || joy.length === 6) voz('joystick');
     },
+    teclado() { Escena.anim.teclado = performance.now(); for (let i = 0; i < 4; i++) Sonido.tono(1500 + Math.random() * 400, i * .07, .012, .03, 'square'); voz('teclado'); },
+    raton() { Sonido.tono(2400, 0, .01, .04, 'square'); Sonido.tono(2400, .09, .01, .04, 'square'); voz('raton'); },
     monitor() {
       Ambiente.golpear(); Sonido.tono(95, 0, .09, .35, 'sine', 45); Sonido.tono(240, 0, .025, .06, 'square', 140);
-      if (!Monitor.encendido) { decir('El plástico está caliente.'); return; }
+      if (!Monitor.encendido) { voz('pantallaApagada'); return; }
       const ahora = performance.now(); golpes = golpes.filter(t => ahora - t < 2500).concat(ahora);
-      if (golpes.length === 3) decir('Suena hueco. La imagen tarda en volver a su sitio.');
+      if (golpes.length === 3) voz('golpe3');
       if (golpes.length >= 5) {
         golpes = []; Monitor.degauss = Math.max(Monitor.degauss, .5);
-        if (A().sesion) Ambiente.subliminal(); else decir('Mejor no. Es lo único que funciona en esta casa.');
+        if (A().sesion) Ambiente.subliminal(); else voz('golpe5');
       }
     },
     nota() { nota = { cara: 0 }; Sonido.tono(3000, 0, .03, .02, 'sine', 1800); },
   };
   function tocar(id) { if (TOCAR[id]) { Sonido.despertar(); TOCAR[id](); } }
+
+  /* --- Agarrar y mover lo que hay en la mesa (solo de lado a lado: la mesa no es más ancha) --- */
+  const AGARRABLES = ['planta', 'disquetes', 'taza', 'joystick'];
+  function agarrar(id, x) {
+    if (!AGARRABLES.includes(id)) return false;
+    agarre = { id, x0: x, d0: Escena.sitio[id] || 0, movido: false };
+    Escena.agarrado = id;
+    return true;
+  }
+  function arrastrar(x) {
+    if (!agarre) return;
+    const d = x - agarre.x0;
+    if (!agarre.movido && Math.abs(d) < 3) return;
+    if (!agarre.movido) { agarre.movido = true; Sonido.tono(140, 0, .05, .04, 'triangle', 110); }
+    Escena.sitio[agarre.id] = Math.round(agarre.d0 + d);
+  }
+  function soltar() {
+    if (!agarre) return;
+    const { id, movido } = agarre;
+    agarre = null; Escena.agarrado = null;
+    if (!movido) { tocar(id); return; }
+    Sonido.tono(110, 0, .07, .06, 'triangle', 70);
+    Escena.guardarSitio();
+    if (Math.random() < .75) decir(Voz.mover(id));
+  }
 
   /* --- La nota de Marcos, de cerca --- */
   const TECLAS = [['Enter', 'abrir'], ['F2', 'cambiar nombre'], ['Supr', 'a la papelera'], ['Retroceso', 'subir carpeta'], ['Flechas', 'elegir, historial'],
@@ -169,7 +175,9 @@ const Cuarto = (() => {
   }
 
   return {
-    tocar, decir, medir, cuadro, sobrePantalla,
+    tocar, decir, medir, cuadro, sobrePantalla, agarrar, arrastrar, soltar,
+    get arrastrando() { return !!agarre; },
+    get hablando() { return !!sub.texto && sub.t < sub.dura; },
     get notaAbierta() { return !!nota; },
     tecla(e) { if (!nota) return false; if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (e.key === 'Escape') cerrarNota(); else nota.cara ^= 1; } return true; },
   };

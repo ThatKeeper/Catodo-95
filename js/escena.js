@@ -240,51 +240,164 @@ const Escena = (() => {
     objeto('calendario', x, y - 3, w + 2, h + 5);
   }
 
-  /* --- La mesa --- */
-  function planta(x, y, A) {
+  /* --- La mesa ---
+     Se ve como desde la silla: un poco desde arriba. De cada cosa se ve la cara de arriba (la boca de la taza,
+     la tierra de la maceta, la etiqueta del disquete) y la luz viene de la ventana, a la izquierda.
+     Lo de la mesa se puede agarrar y mover de lado: Escena.sitio guarda cuánto se ha movido cada cosa. */
+  const sitio = Almacen.leer('cuarto.sitio', {});
+  const guardarSitio = () => Almacen.guardar('cuarto.sitio', sitio);
+  let agarrado = null;
+  // x de una cosa movida, sin salirse de su lado de la mesa
+  function pos(id, x, ancho, lado) {
+    const min = lado === 'izq' ? 3 : L.der + 3, max = lado === 'izq' ? L.out.x - ancho - 3 : L.w - ancho - 3;
+    const xx = Math.round(Math.max(min, Math.min(Math.max(min, max), x + (sitio[id] || 0))));
+    sitio[id] = xx - x;
+    return xx;
+  }
+  const alzado = id => agarrado === id ? 4 : 0;
+  function elipse(cx, cy, rx, ry, c) {
+    g.fillStyle = c;
+    for (let j = -ry; j <= ry; j++) { const a = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (ry + .5)) ** 2))); g.fillRect(Math.round(cx - a), Math.round(cy + j), a * 2, 1); }
+  }
+  // sombra en la mesa: más grande y más suave si la cosa está levantada
+  const sombra = (cx, cy, rx, ry, alto) => { elipse(cx + 2 + alto, cy + alto * .5, rx + alto, ry, `rgba(20,10,4,${.32 - alto * .04})`); elipse(cx + 1, cy, rx * .7, Math.max(1, ry - 1), `rgba(20,10,4,${alto ? .05 : .18})`); };
+  // tono de una superficie redonda según de dónde le dé la luz (u: 0 izquierda, 1 derecha)
+  const cilindro = (u, cl, cm, cs, co) => u < .14 ? cl : u < .5 ? cm : u < .82 ? cs : co;
+
+  function planta(x0, y, A) {
+    const x = pos('planta', x0 - 22, 44, 'izq') + 22, al = alzado('planta'); y -= al;
+    sombra(x, y + al, 22, 4, al);
+    // maceta: un cono con la boca vista desde arriba
+    for (let j = 0; j < 27; j++) {
+      const half = Math.round(17 - j / 26 * 4);
+      for (let i = -half; i < half; i++) r(x + i, y - 28 + j, 1, 1, cilindro((i + half) / (half * 2), '#e08a60', '#c0643c', '#a04c2c', '#7c3420'));
+    }
+    elipse(x, y - 2, 13, 2, '#7c3420');
+    elipse(x, y - 29, 20, 5, '#d07448'); elipse(x, y - 30, 20, 4, '#e89468');
+    elipse(x, y - 29, 16, 3, '#3c2414');
+    for (let i = 0; i < 9; i++) r(x - 12 + hash(i) * 24, y - 30 + hash(i + 3) * 3, 1, 1, '#5c3c24');
     // de día las hojas buscan la ventana; de noche, la pantalla
-    const giro = (A.sesion ? -.22 : -.1 * (1 - A.sol)) + .06 * A.sol, sac = t0('planta'), mueve = sac < 2 ? Math.sin(sac * 14) * .12 * (1 - sac / 2) : 0;
+    const giro = (A.sesion ? -.22 : -.1 * (1 - A.sol)) + .06 * A.sol, sac = t0('planta'), mueve = (sac < 2 ? Math.sin(sac * 14) * .12 * (1 - sac / 2) : 0) + (agarrado === 'planta' ? Math.sin(performance.now() / 90) * .05 : 0);
     const hoja = (ang, largo, c1, c2) => {
       ang += giro + mueve * (1 + Math.cos(ang));
       for (let i = 0; i < largo; i++) {
-        const t = i / largo, px = x + Math.cos(ang) * i * .95, py = y - 30 - Math.sin(ang) * i + t * t * largo * .55, gr = Math.max(1, Math.round(Math.sin(Math.PI * Math.min(1, t * .92 + .08)) * 7));
+        const t = i / largo, px = x + Math.cos(ang) * i * .95, py = y - 31 - Math.sin(ang) * i + t * t * largo * .55, gr = Math.max(1, Math.round(Math.sin(Math.PI * Math.min(1, t * .92 + .08)) * 7));
         r(px - gr / 2, py - gr / 2, gr, gr, c1); r(px - gr / 2, py - gr / 2, Math.max(1, gr / 2), 1, c2);
       }
     };
     [[.5, 40], [2.6, 42], [1.05, 52], [2.1, 50], [1.55, 56], [.15, 30], [2.95, 30]].forEach(([a, l], i) => hoja(a, l, i % 2 ? '#2f7a44' : '#3f9450', i % 2 ? '#56a860' : '#7cc46c'));
-    for (let j = 0; j < 30; j++) { const m = Math.floor(j / 5); r(x - 18 + m, y - 30 + j, 36 - m * 2, 1, '#b85c38'); r(x - 18 + m, y - 30 + j, 5, 1, '#dc8058'); r(x + 10 - m, y - 30 + j, 8, 1, '#8c3c24'); }
-    r(x - 21, y - 34, 42, 7, '#c86c44'); r(x - 21, y - 34, 42, 1, '#f0a078'); r(x + 13, y - 33, 8, 6, '#98482c'); r(x - 18, y - 27, 36, 1, '#6c2c1c');
-    objeto('planta', x - 40, y - 90, 80, 90);
+    objeto('planta', x - 40, y - 92, 80, 94);
   }
-  function disquetes(x, y) {
-    const sac = t0('disquete'), fuera = sac < 3 ? Math.round(Math.sin(Math.min(1, sac * 3) * Math.PI / 2) * 10 * Math.min(1, (3 - sac) * 2)) : 0;
-    [['#283c8c', '#e8d048'], ['#a83038', '#f0f0f0'], ['#303438', '#78c0e0'], ['#207860', '#f0f0f0']].forEach(([c, e], i) => {
-      const yy = y - 5 - i * 5, xx = x + [0, 3, -2, 2][i] + (i === 3 ? fuera : 0);
-      r(xx, yy, 46, 5, c); r(xx, yy, 46, 1, '#ffffff50'); r(xx, yy + 4, 46, 1, '#00000060'); r(xx + 8, yy + 1, 26, 3, e);
-    });
-    objeto('disquetes', x - 4, y - 26, 56, 26);
-  }
-  function taza(x, y, A, t) {
-    r(x + 24, y - 25, 10, 17, '#d8d0b8'); r(x + 25, y - 21, 5, 9, '#39474a');
-    r(x, y - 30, 27, 30, '#e8e0c8'); r(x, y - 30, 5, 30, '#fffaf0'); r(x + 20, y - 30, 7, 30, '#b8ac90'); r(x + 1, y - 30, 25, 3, '#4c2c1c'); r(x, y - 31, 27, 1, '#fffaf0');
-    r(x, y - 18, 27, 2, '#d03838'); r(x, y - 15, 27, 2, '#38a048'); r(x, y - 12, 27, 2, '#3868d0');
-    // de mañana humea
-    if (humea(A)) for (let k = 0; k < 3; k++) for (let j = 0; j < 9; j++) {
-      const f = (t * .8 + k * .33 + j * .11) % 1, sx = x + 6 + k * 7 + Math.sin(f * 7 + k) * 2, sy = y - 34 - f * 26;
-      r(sx, sy, 1, 2, `rgba(240,240,236,${.35 * (1 - f)})`);
+  function disquetes(x0, y) {
+    const x = pos('disquetes', x0, 48, 'izq'), al = alzado('disquetes'); y -= al;
+    const sac = t0('disquete'), fuera = sac < 3 ? Math.round(Math.sin(Math.min(1, sac * 3) * Math.PI / 2) * 9 * Math.min(1, (3 - sac) * 2)) : 0;
+    sombra(x + 23, y + al, 26, 4, al);
+    const C = [['#22347c', '#3c56b4'], ['#98282f', '#c8464e'], ['#2a2e32', '#4a4f54'], ['#1c6c56', '#2c9c7c']];
+    const dx = [0, 2, -1, 1];
+    // los cantos de los cuatro, uno encima de otro
+    for (let i = 0; i < 4; i++) {
+      const yy = y - 3 - i * 3, xx = x + dx[i] + (i === 3 ? fuera : 0);
+      r(xx, yy, 44, 3, C[i][0]); r(xx, yy, 44, 1, C[i][1]); r(xx + 43, yy, 1, 3, '#00000040');
     }
-    objeto('taza', x - 2, y - 34, 38, 34);
+    // la cara de arriba del último: la chapa de metal al fondo y la etiqueta delante
+    const xx = x + dx[3] + fuera, yt = y - 12;
+    for (let j = 0; j < 11; j++) { const m = Math.round((10 - j) * .3); r(xx + m, yt - 11 + j, 44 - m * 2, 1, j ? C[3][1] : '#58c0a0'); }
+    r(xx + 14, yt - 11, 16, 5, '#b4bac2'); r(xx + 14, yt - 11, 16, 1, '#e4e8ec'); r(xx + 19, yt - 10, 4, 3, '#5c6068');
+    r(xx + 5, yt - 5, 34, 5, '#efe9da'); r(xx + 5, yt - 5, 34, 1, '#ffffff');
+    for (let i = 0; i < 20; i++) if (hash(i + 70) > .3) r(xx + 8 + i, yt - 3 + Math.round(Math.sin(i * .8)), 1, 1, '#3a4c9c');
+    r(xx + 39, yt - 10, 2, 2, '#101814');
+    objeto('disquetes', x - 4, y - 28, 56, 30);
   }
   const humea = A => !A.sesion && A.min > 390 && A.min < 640;
-  function joystick(x, y) {
+  function taza(x0, y, A, t) {
+    const x = pos('taza', x0, 36, 'der'), al = alzado('taza'), sac = t0('taza'), tiembla = sac < .5 ? Math.round(Math.sin(sac * 60) * (1 - sac * 2)) : 0;
+    y -= al;
+    sombra(x + 14, y + al, 17, 3, al);
+    const X = x + tiembla, B = '#d8cfb4';
+    // asa, detrás a la derecha
+    r(X + 24, y - 22, 8, 3, B); r(X + 29, y - 20, 3, 11, '#b8ac90'); r(X + 24, y - 11, 8, 3, '#a89c80'); r(X + 26, y - 19, 3, 8, '#3c3430');
+    // cuerpo: un cilindro con la luz de la ventana a la izquierda
+    for (let i = 0; i < 27; i++) {
+      const u = i / 26;
+      r(X + i, y - 26, 1, 24, cilindro(u, '#fffaf0', '#ece4cc', '#d2c6aa', '#aea286'));
+      const bandas = [['#e04848', '#b83030', '#8c2424'], ['#40b050', '#308c3c', '#24682c'], ['#4878e0', '#3058b4', '#244088']];
+      bandas.forEach((c, k) => r(X + i, y - 18 + k * 3, 1, 2, u < .3 ? c[0] : u < .75 ? c[1] : c[2]));
+      const fondo = Math.round(2 * Math.sqrt(Math.max(0, 1 - ((u - .5) * 2) ** 2)));
+      r(X + i, y - 2, 1, fondo, cilindro(u, '#e8e0c8', '#d2c6aa', '#b8ac90', '#9c9078'));
+    }
+    // la boca, vista desde arriba: el borde y el café (frío o recién hecho)
+    elipse(X + 13, y - 26, 14, 4, '#fffaf0'); elipse(X + 13, y - 26, 12, 3, '#cfc4a8');
+    elipse(X + 13, y - 25, 11, 2, A.sesion ? '#2c1a10' : '#4c2c1c');
+    if (A.sesion) r(X + 9, y - 26, 6, 1, '#5c4030'); else r(X + 8, y - 26, 4, 1, '#8c6040');
+    if (humea(A)) for (let k = 0; k < 3; k++) for (let j = 0; j < 9; j++) {
+      const f = (t * .8 + k * .33 + j * .11) % 1, sx = X + 6 + k * 7 + Math.sin(f * 7 + k) * 2, sy = y - 32 - f * 26;
+      r(sx, sy, 1, 2, `rgba(240,240,236,${.35 * (1 - f)})`);
+    }
+    objeto('taza', x - 2, y - 32, 38, 34);
+  }
+  function joystick(x0, y) {
+    const x = pos('joystick', x0, 52, 'der'), al = alzado('joystick'); y -= al;
     const sac = t0('joystick'), ladeo = sac < .6 ? Math.round(Math.sin(sac / .6 * Math.PI) * 7) * (anim.joyDir || 1) : 0, boton = sac < .25;
-    r(x, y - 16, 52, 16, '#2c2c34'); r(x, y - 16, 52, 2, '#585868'); r(x, y - 2, 52, 2, '#14141a'); r(x + 4, y - 20, 44, 4, '#3c3c48'); r(x + 4, y - 20, 44, 1, '#707084');
-    for (let j = 0; j < 26; j++) { const o = Math.round(ladeo * (1 - j / 26)); r(x + 14 + o, y - 46 + j, 5, 1, '#484854'); r(x + 14 + o, y - 46 + j, 2, 1, '#84849c'); }
-    r(x + 10, y - 23, 13, 3, '#18181e');
-    const cx = x + ladeo;
-    r(cx + 10, y - 58, 13, 13, '#d02c2c'); r(cx + 11, y - 59, 11, 15, '#d02c2c'); r(cx + 12, y - 56, 4, 4, '#ff9c8c'); r(cx + 12, y - 46, 9, 2, '#8c1818');
-    r(x + 32, y - 24 + (boton ? 1 : 0), 10, 4, boton ? '#c09020' : '#f0c030'); if (!boton) r(x + 32, y - 24, 10, 1, '#fff0a0');
-    objeto('joystick', x - 2, y - 62, 56, 62);
+    sombra(x + 26, y + al, 30, 4, al);
+    // el cable sale por detrás y no llega a ninguna parte
+    r(x + 6, y - 22, 1, 4, '#18181e'); r(x, y - 24, 7, 1, '#18181e'); r(x - 6, y - 23, 6, 1, '#18181e'); r(x - 10, y - 25, 4, 3, '#38383c'); r(x - 11, y - 24, 1, 1, '#a8a8a0');
+    // caja: cara de delante y cara de arriba (más estrecha al fondo)
+    r(x, y - 8, 52, 8, '#24242c'); r(x, y - 8, 52, 1, '#4c4c5c'); r(x + 51, y - 8, 1, 8, '#14141a'); r(x, y - 1, 52, 1, '#101014');
+    for (let j = 0; j < 12; j++) { const m = Math.round((11 - j) * .35); r(x + m, y - 20 + j, 52 - m * 2, 1, j === 0 ? '#6c6c80' : j < 3 ? '#44444f' : '#3a3a46'); }
+    r(x + 4, y - 5, 10, 1, '#3c3c48'); r(x + 40, y - 5, 8, 1, '#3c3c48');
+    // palanca
+    elipse(x + 18, y - 13, 7, 2, '#18181e');
+    for (let j = 0; j < 26; j++) { const o = Math.round(ladeo * (1 - j / 26)); r(x + 16 + o, y - 39 + j, 4, 1, '#484854'); r(x + 16 + o, y - 39 + j, 1, 1, '#9090a8'); }
+    const cx = x + 18 + ladeo;
+    elipse(cx, y - 45, 7, 7, '#a01c1c'); elipse(cx - 1, y - 46, 6, 6, '#d02c2c'); r(cx - 4, y - 50, 3, 3, '#ff9c8c'); r(cx - 3, y - 49, 1, 1, '#ffffff');
+    // botón de disparo
+    r(x + 33, y - 14 + (boton ? 1 : 0), 10, 2, '#a07818'); elipse(x + 38, y - 15 + (boton ? 1 : 0), 5, 2, boton ? '#c09020' : '#f0c030');
+    if (!boton) r(x + 35, y - 16, 4, 1, '#fff0a0');
+    objeto('joystick', x - 2, y - 54, 56, 56);
+  }
+
+  /* --- Delante de mí: el teclado y el ratón. Solo se ven si me alejo un poco de la pantalla --- */
+  const FILAS = [
+    [['º'], ['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['0'], ["'"], ['¡'], ['Backspace', 2]],
+    [['Tab', 1.5], ['q'], ['w'], ['e'], ['r'], ['t'], ['y'], ['u'], ['i'], ['o'], ['p'], ['`'], ['+'], ['Enter', 1.5]],
+    [['CapsLock', 1.75], ['a'], ['s'], ['d'], ['f'], ['g'], ['h'], ['j'], ['k'], ['l'], ['ñ'], ['´'], ['ç'], ['Enter', 1.25]],
+    [['Shift', 1.25], ['<'], ['z'], ['x'], ['c'], ['v'], ['b'], ['n'], ['m'], [','], ['.'], ['-'], ['Shift', 2.75]],
+    [['Control', 1.5], ['Meta'], ['Alt', 1.25], [' ', 6.25], ['AltGraph', 1.25], ['ArrowLeft'], ['ArrowDown'], ['ArrowRight']],
+  ];
+  function teclado(t) {
+    const top = L.out.y + L.out.h + L.pie + 6, sitioAbajo = L.h - top;
+    if (sitioAbajo < 16) return;
+    const kw = Math.round(Math.min(L.out.w * .6, 300)), x0 = (L.w - kw) >> 1, fila = 7, kh = fila * 5 + 8;
+    const pulsadas = (typeof UI !== 'undefined' && UI.mantenidas) || new Set(), sac = t0('teclado');
+    sombra(L.w / 2, top + kh + 1, kw / 2 + 2, 3, 0);
+    // carcasa: de delante (cerca de mí) más ancha que de atrás
+    for (let j = 0; j < kh; j++) { const m = Math.round((kh - j) * .12); r(x0 + m, top + j, kw - m * 2, 1, j < 1 ? '#f0e8d4' : '#cfc6ae'); }
+    r(x0, top + kh, kw, 3, '#9c9278');
+    FILAS.forEach((f, j) => {
+      const y = top + 4 + j * fila, m = Math.round((kh - 4 - j * fila) * .12) + 4, ancho = kw - m * 2, u = ancho / f.reduce((s, k) => s + (k[1] || 1), 0);
+      let x = x0 + m;
+      f.forEach(([k, n = 1], i) => {
+        const w = Math.max(2, Math.round(u * n) - 1), abajo = pulsadas.has(k) || (sac < .35 && hash(j * 17 + i + Math.floor(sac * 12)) > .85);
+        r(x, y + 1, w, fila - 1, '#8c846c');
+        r(x, y + (abajo ? 1 : 0), w, fila - 2, abajo ? '#bab098' : '#e8e0c8');
+        if (!abajo) r(x, y, w, 1, '#fffaf0');
+        x += Math.round(u * n);
+      });
+    });
+    objeto('teclado', x0, top, kw, kh + 3);
+    // alfombrilla con un faro y el ratón, que se mueve con el puntero
+    const px = x0 + kw + 14, pw = Math.min(56, L.w - px - 6), ph = kh + 2;
+    if (pw < 30) return;
+    r(px, top, pw, ph, '#2c3440'); r(px, top, pw, 1, '#4c5868');
+    const fx = px + pw - 12; r(fx, top + 6, 4, 14, '#e8e4dc'); r(fx, top + 10, 4, 3, '#c03028'); r(fx - 1, top + 4, 6, 2, '#f0d060'); r(fx - 2, top + 20, 8, 2, '#5c6878');
+    const mx = typeof UI !== 'undefined' && Sis.VW ? UI.mx / Sis.VW : .5, my = typeof UI !== 'undefined' && Sis.VH ? UI.my / Sis.VH : .5;
+    const rx = Math.round(px + 4 + mx * (pw - 16)), ry = Math.round(top + 3 + my * (ph - 18)), clic = typeof UI !== 'undefined' && UI.abajo;
+    r(rx + 4, ry - 6, 1, 6, '#9c9278'); r(rx + 4, top - 2, 1, ry - top - 4, '#9c9278');
+    sombra(rx + 5, ry + 14, 6, 2, 0);
+    elipse(rx + 5, ry + 7, 5, 7, '#cfc6ae'); elipse(rx + 4, ry + 6, 4, 6, '#ece4cc');
+    r(rx + 1, ry + 4, 8, 1, '#9c9278'); r(rx + 5, ry, 1, 4, '#9c9278');
+    if (clic) r(rx + 1, ry + 1, 4, 3, '#bab098');
+    objeto('raton', px, top, pw, ph);
   }
 
   function dibujar(est) {
@@ -309,6 +422,7 @@ const Escena = (() => {
     if (hueco > 62) joystick(der + Math.round(hueco * .5) - (hueco > 130 ? 46 : 26), piso);
     if (hueco > 130) taza(w - 46, piso - 8, A, t);
     bombilla(A);
+    teclado(t);
     // pie del monitor
     const pw = Math.round(out.w * .46), px = (w - pw) >> 1, py = out.y + out.h;
     r(px - 10, py + pie - 2, pw + 20, 3, '#4c2e1c');
@@ -353,8 +467,13 @@ const Escena = (() => {
   }
   // mientras algo se mueve en la mesa hay que redibujar más a menudo
   function claveAnim(A, t) {
-    const mov = ['planta', 'disquete', 'joystick'].some(k => t0(k) < 3) || (humea(A) && L.out.x > 130);
-    return mov ? Math.floor(t * 12) : 0;
+    const mov = ['planta', 'disquete', 'joystick', 'taza', 'teclado'].some(k => t0(k) < 3) || (humea(A) && L.out.x > 130) || agarrado;
+    // el teclado y el ratón siguen lo que hago, si se ven
+    const delante = L.h - (L.out.y + L.out.h + L.pie + 6) >= 16 ? [Math.round(UI.mx / 6), Math.round(UI.my / 6), UI.abajo, [...UI.mantenidas].join('')].join() : '';
+    return (mov ? Math.floor(t * 12) : 0) + delante + (agarrado ? sitio[agarrado] : '');
   }
-  return { medir, dibujar, objetoEn, claveAnim, anim, lienzo, get L() { return L; } };
+  return {
+    medir, dibujar, objetoEn, claveAnim, anim, lienzo, sitio, guardarSitio, get L() { return L; },
+    get agarrado() { return agarrado; }, set agarrado(v) { agarrado = v; },
+  };
 })();
